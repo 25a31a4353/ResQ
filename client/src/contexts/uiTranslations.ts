@@ -1240,6 +1240,69 @@ export const UI_PHRASES: Record<string, { hi: string; te: string }> = {
   "Note:": { hi: "नोट:", te: "నోట్:" },
   "Live Map": { hi: "लाइव मानचित्र", te: "లైవ్ మ్యాప్" },
   "Quick Emergency": { hi: "आपातकालीन सहायता", te: "అత్యవసర సహాయం" },
+  "Your Current Location": { hi: "आपका वर्तमान स्थान", te: "మీ ప్రస్తుత ప్రాంతం" },
+  "Showing only your current location": {
+    hi: "केवल आपका वर्तमान स्थान दिखाया जा रहा है",
+    te: "మీ ప్రస్తుత ప్రాంత వివరాలు మాత్రమే చూపించబడుతున్నాయి",
+  },
+  "View Other States / Areas": {
+    hi: "अन्य राज्य / क्षेत्र देखें",
+    te: "ఇతర రాష్ట్రాలు / ప్రాంతాలు చూడండి",
+  },
+  "Browse Other States / Areas": {
+    hi: "अन्य राज्य या क्षेत्र चुनें",
+    te: "ఇతర రాష్ట్రాలు / ప్రాంతాలు ఎంచుకోండి",
+  },
+  "Back to My Current Location": {
+    hi: "मेरे वर्तमान स्थान पर लौटें",
+    te: "నా ప్రస్తుత ప్రాంతానికి తిరిగి వెళ్ళండి",
+  },
+  "Checking your current location…": {
+    hi: "आपका वर्तमान स्थान खोजा जा रहा है…",
+    te: "మీ ప్రస్తుత ప్రాంతాన్ని గుర్తిస్తున్నాము…",
+  },
+  "Allow location access in your browser so ResQ shows local risks, weather, and nearby shelters only for your current location.": {
+    hi: "अपने ब्राउज़र में लोकेशन अनुमति दें ताकि ResQ केवल आपके वर्तमान स्थान के जोखिम, मौसम और नजदीकी आश्रय दिखा सके।",
+    te: "మీ ప్రస్తుత ప్రాంతానికి మాత్రమే సంబంధించిన ప్రమాదాలు, వాతావరణం మరియు ఆశ్రయాలను చూపించడానికి మీ బ్రౌజర్‌లో లొకేషన్ అనుమతి ఇవ్వండి.",
+  },
+  "Allow & Use My Current Location": {
+    hi: "अनुमति दें और मेरा वर्तमान स्थान उपयोग करें",
+    te: "అనుమతించి నా ప్రస్తుత ప్రాంతాన్ని ఉపయోగించండి",
+  },
+  "Retry Location Access": {
+    hi: "लोकेशन फिर से जांचें",
+    te: "లొకేషన్ మళ్లీ ప్రయత్నించండి",
+  },
+  "Choose State or Area Instead": {
+    hi: "इसके बजाय राज्य या क्षेत्र चुनें",
+    te: "బదులుగా రాష్ట్రం లేదా ప్రాంతాన్ని ఎంచుకోండి",
+  },
+  "Location access wasn't allowed": {
+    hi: "लोकेशन की अनुमति नहीं दी गई",
+    te: "లొకేషన్ అనుమతి ఇవ్వబడలేదు",
+  },
+  "Allow your location or choose any state/area to continue": {
+    hi: "जारी रखने के लिए लोकेशन अनुमति दें या कोई राज्य/क्षेत्र चुनें",
+    te: "కొనసాగించడానికి మీ లొకేషన్‌ను అనుమతించండి లేదా ఏదైనా రాష్ట్రం/ప్రాంతాన్ని ఎంచుకోండి",
+  },
+  "Because browser location access is off or unavailable, ResQ does not force a default state. Search your village, city, or district—or pick a state below.": {
+    hi: "लोकेशन अनुमति बंद या अनुपलब्ध होने के कारण ResQ अपने आप कोई राज्य नहीं दिखाता। अपना गाँव, शहर या ज़िला खोजें — या नीचे से राज्य चुनें।",
+    te: "లొకేషన్ అనుమతి లేకపోవడంతో ResQ ఏ డిఫాల్ట్ రాష్ట్రాన్ని చూపించడం లేదు. మీ గ్రామం, నగరం లేదా జిల్లాను వెతకండి — లేదా దిగువ రాష్ట్రాన్ని ఎంచుకోండి.",
+  },
+  "Or choose a covered state quickly:": {
+    hi: "या तुरंत कोई राज्य चुनें:",
+    te: "లేదా దిగువ రాష్ట్రాలలో ఒకదాన్ని త్వరగా ఎంచుకోండి:",
+  },
+  "Browse Any State or Area": {
+    hi: "कोई भी राज्य या क्षेत्र खोजें",
+    te: "ఏదైనా రాష్ట్రం లేదా ప్రాంతాన్ని చూడండి",
+  },
+  "Close": { hi: "बंद करें", te: "మూసివేయండి" },
+  "Select an area or allow location access on My Safety to view shelters mapped near you.": {
+    hi: "अपने आसपास के आश्रय देखने के लिए 'मेरी सुरक्षा' में लोकेशन की अनुमति दें या कोई क्षेत्र चुनें।",
+    te: "మీ దగ్గరలోని ఆశ్రయాలను చూడటానికి 'నా భద్రత'లో లొకేషన్ అనుమతి ఇవ్వండి లేదా ఒక ప్రాంతాన్ని ఎంచుకోండి.",
+  },
+  "Go to My Safety": { hi: "मेरी सुरक्षा पर जाएं", te: "నా భద్రతకు వెళ్ళండి" },
 };
 
 const HAZARD_LABELS: Record<string, { hi: string; te: string }> = {

@@ -294,16 +294,16 @@ export function CitizenOfflinePacks({
   return (
     <div data-testid="citizen-offline-pack-view" className="space-y-5">
       {/* 1. HEADER & LIVE vs OFFLINE STATUS */}
-      <section className="resq-card rounded-3xl p-5 sm:p-6">
+      <section className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#081f2c] via-[#0d2f42] to-[#13465c] p-5 text-white shadow-[0_18px_40px_rgba(8,31,44,0.16)] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4f7] px-3 py-1 text-xs font-bold text-[#14657c]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-bold text-[#99f6e4]">
             <DownloadCloud className="h-3.5 w-3.5" />
             {tr("Offline Pack")}
           </span>
           <span
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold",
-              isOnline ? "bg-[#e7f6ec] text-[#15803d]" : "bg-amber-100 text-amber-900"
+              isOnline ? "bg-[#22c55e]/20 text-[#86efac]" : "bg-amber-400/25 text-amber-200"
             )}
           >
             {!isOnline && <WifiOff className="h-3.5 w-3.5" />}
@@ -311,17 +311,17 @@ export function CitizenOfflinePacks({
           </span>
         </div>
 
-        <h1 className="mt-3 text-xl font-extrabold tracking-tight text-[#14374b] sm:text-2xl">
+        <h1 className="resq-display mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
           {tr("Downloadable Offline Safety Packs")}
         </h1>
-        <p className="mt-1 text-sm leading-relaxed text-[#425d6b]">
+        <p className="mt-1 text-sm leading-relaxed text-white/80">
           {tr(
             "Save essential local hazard context, shelters, saved route geometry, emergency helplines, and all six safety playbooks on this device before signal drops."
           )}
         </p>
 
         {activeSavedPackId && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#96c4cf] bg-[#edf7f9] px-3.5 py-2.5 text-xs text-[#12485c]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/12 px-3.5 py-2.5 text-xs text-white backdrop-blur">
             <span className="font-bold">
               {tr("Currently viewing a Saved Offline Snapshot in My Safety and Find a Safe Place.")}
             </span>
@@ -331,7 +331,7 @@ export function CitizenOfflinePacks({
                 size="sm"
                 variant="outline"
                 onClick={onExitSavedPack}
-                className="h-8 rounded-lg border-[#7ab3c2] bg-white px-3 text-xs font-bold text-[#12485c]"
+                className="h-8 rounded-full border-white/25 bg-white px-3 text-xs font-bold text-[#092230]"
               >
                 {tr("Return to Live Online View")}
               </Button>
@@ -355,27 +355,27 @@ export function CitizenOfflinePacks({
 
         {/* Storage Usage Strip */}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-[#dce8ec] bg-[#f8fbfc] p-3.5 text-xs text-[#3b5766]">
-            <p className="flex items-center gap-1.5 font-bold text-[#15384f]">
-              <HardDrive className="h-4 w-4 text-[#177087]" />
+          <div className="rounded-2xl border border-white/12 bg-white/10 p-3.5 text-xs text-white/90 backdrop-blur">
+            <p className="flex items-center gap-1.5 font-bold text-white">
+              <HardDrive className="h-4 w-4 text-[#5eead4]" />
               {tr("Storage Usage")}
             </p>
-            <p data-testid="pack-storage-usage" className="mt-1 font-semibold text-[#123347]">
+            <p data-testid="pack-storage-usage" className="resq-num mt-1 font-bold text-[#99f6e4]">
               {packs.length} {tr("packs saved")} · {formatBytes(totalPacksBytes)}
             </p>
-            <p className="mt-0.5 text-[11px] text-[#5e7784]">
+            <p className="mt-0.5 text-[11px] text-white/70">
               {quota.supported && quota.quotaBytes !== null
                 ? `${tr("Browser storage:")} ${formatBytes(quota.usageBytes)} / ${formatBytes(quota.quotaBytes)}`
                 : tr("Browser storage quota estimate unavailable here.")}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
-            <p className="flex items-center gap-1.5 font-bold">
-              <WifiOff className="h-4 w-4 text-amber-700" />
+          <div className="rounded-2xl border border-amber-300/30 bg-amber-500/15 p-3.5 text-xs text-amber-100">
+            <p className="flex items-center gap-1.5 font-bold text-amber-200">
+              <WifiOff className="h-4 w-4 text-amber-300" />
               {tr("Offline Limitations")}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-amber-900">
+            <p className="mt-1 text-[11px] leading-relaxed text-amber-100/90">
               {tr(
                 "Offline packs do not receive newly issued IMD warnings, live weather, current road closures, or live shelter occupancy without connectivity."
               )}

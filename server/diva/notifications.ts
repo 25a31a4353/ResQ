@@ -799,6 +799,50 @@ export async function generateNotificationForLocation(
   return generated;
 }
 
+async function reverseGeocodeLiveCoordinates(
+  latitude: number,
+  longitude: number
+): Promise<{
+  placeName?: string;
+  district?: string;
+  state?: string;
+} | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=14&addressdetails=1`;
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "ResQ-Citizen-Safety-App/1.0 (https://github.com/25a31a4353/ResQ)",
+        "Accept-Language": "en",
+      },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      address?: Record<string, string | undefined>;
+      name?: string;
+    };
+    const addr = data?.address;
+    if (!addr) return null;
+    const country = (addr.country_code || "").toLowerCase();
+    if (country && country !== "in") return null;
+
+    const placeName =
+      addr.suburb ||
+      addr.village ||
+      addr.town ||
+      addr.city ||
+      addr.hamlet ||
+      addr.neighbourhood ||
+      data.name;
+    const rawDistrict = addr.state_district || addr.county || addr.city_district || addr.city;
+    const district = rawDistrict ? rawDistrict.replace(/\s+district$/i, "").trim() : undefined;
+    const state = addr.state?.trim();
+    return { placeName: placeName?.trim(), district, state };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Generates a rich, location-specific alert for the user's live GPS coordinates,
  * combining weather & AQI forecast, terrain & vulnerability scoring, IMD warnings,
@@ -836,49 +880,80 @@ export async function generateNotificationForLiveCoordinates(
     }
   }
 
-  const district = nearestHab?.district ?? nearestDist.district;
-  const state = nearestHab?.state ?? nearestDist.state;
-  const stateCode = nearestHab?.stateCode ?? nearestDist.stateCode;
+  const reverseGeo =
+    !options?.skipLiveNetwork && !nearestHab
+      ? await reverseGeocodeLiveCoordinates(latitude, longitude)
+      : null;
+
+  const matchedRevDist = reverseGeo?.district
+    ? ALL_REAL_DISTRICTS.find(
+        (d) => d.district.toLowerCase() === reverseGeo.district?.toLowerCase()
+      )
+    : undefined;
+
+  const effectiveAuthoritativeDist = matchedRevDist ?? (minDistKm <= 65 ? nearestDist : null);
+  const district =
+    nearestHab?.district ??
+    effectiveAuthoritativeDist?.district ??
+    reverseGeo?.district ??
+    nearestDist.district;
+  const state =
+    nearestHab?.state ??
+    effectiveAuthoritativeDist?.state ??
+    reverseGeo?.state ??
+    nearestDist.state;
+  const stateCode =
+    nearestHab?.stateCode ??
+    effectiveAuthoritativeDist?.stateCode ??
+    getStateByName(state)?.code ??
+    nearestDist.stateCode;
   const pop =
     nearestHab?.population ??
-    nearestDist.population ??
+    effectiveAuthoritativeDist?.population ??
     CENSUS_2011_DISTRICT_POPULATION[district.toLowerCase()] ??
     null;
 
+  const cleanRevPlace = reverseGeo?.placeName?.trim();
   const locationName = nearestHab
     ? `${nearestHab.name} (Live GPS)`
+    : cleanRevPlace && cleanRevPlace.toLowerCase() !== district.toLowerCase()
+    ? `${cleanRevPlace} (${district})`
     : `${district} — Live GPS Location`;
 
   const liveLocation: IndiaLocation = {
     id: `live-gps-${latitude.toFixed(3)}-${longitude.toFixed(3)}`,
     name: locationName,
-    displayName: `${locationName}, ${district}, ${state}, India`,
-    category: nearestHab ? "Locality" : "District",
+    displayName: `${cleanRevPlace ?? locationName}, ${district}, ${state}, India`,
+    category: nearestHab || cleanRevPlace ? "Locality" : "District",
     latitude,
     longitude,
     population: pop,
     populationSource: nearestHab
       ? nearestHab.source
-      : "Census of India 2011 (Nearest District PCA)",
+      : pop !== null
+      ? "Census of India 2011 (District PCA)"
+      : "District census baseline unavailable for coordinate point",
     boundingBox: null,
-    boundary: nearestDist.geometry
+    boundary: effectiveAuthoritativeDist?.geometry
       ? {
           type: "Feature",
           properties: {
-            id: nearestDist.id,
+            id: effectiveAuthoritativeDist.id,
             district,
             state,
-            source: nearestDist.source,
+            source: effectiveAuthoritativeDist.source,
           },
-          geometry: nearestDist.geometry as { type: string; coordinates: unknown },
+          geometry: effectiveAuthoritativeDist.geometry as { type: string; coordinates: unknown },
         }
       : null,
     address: {
       state,
       district,
-      locality: nearestHab?.name,
+      locality: nearestHab?.name ?? cleanRevPlace,
     },
-    source: "Device GPS + Akashvani District Screening",
+    source: reverseGeo
+      ? "Device GPS + OpenStreetMap Nominatim + ResQ District Screening"
+      : "Device GPS + Akashvani District Screening",
   };
 
   const [fullEnv, imd, terrain] = options?.skipLiveNetwork

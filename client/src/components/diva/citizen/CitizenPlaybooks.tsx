@@ -433,23 +433,23 @@ export function CitizenPlaybooks({
 
   return (
     <div data-testid="citizen-what-to-do-view" className="space-y-5">
-      {/* Intro & Scope Distinction */}
-      <section className="resq-card rounded-3xl p-5 sm:p-6">
+      {/* Intro Coastal Banner */}
+      <section className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#081f2c] via-[#0d2f42] to-[#13465c] p-5 text-white shadow-[0_18px_40px_rgba(8,31,44,0.16)] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4f7] px-3 py-1 text-xs font-bold text-[#14657c]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-bold text-[#99f6e4]">
             <BookOpenCheck className="h-3.5 w-3.5" />
             {tr("What Should I Do?")}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef8f2] px-3 py-1 text-[11px] font-semibold text-[#166534]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#22c55e]/20 px-3 py-1 text-[11px] font-semibold text-[#86efac]">
             <HardDriveDownload className="h-3.5 w-3.5" />
             {tr("Bundled on device · Opens without internet")}
           </span>
         </div>
 
-        <h1 className="mt-3 text-xl font-extrabold tracking-tight text-[#14374b] sm:text-2xl">
+        <h1 className="resq-display mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
           {tr("Disaster Safety Playbooks")}
         </h1>
-        <p className="mt-1 text-sm leading-relaxed text-[#425d6b]">
+        <p className="mt-1 text-sm leading-relaxed text-white/80">
           {tr(
             "Practical step-by-step actions for before, during, and after six common disasters. Choose any hazard below to read clear steps."
           )}
@@ -470,8 +470,8 @@ export function CitizenPlaybooks({
         )}
 
         {summary && matchedHazardIds.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[#f2d49b] bg-[#fffaf0] px-3.5 py-2.5 text-xs text-[#6f4400]">
-            <MapPin className="h-4 w-4 shrink-0 text-[#c27803]" />
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs text-white backdrop-blur">
+            <MapPin className="h-4 w-4 shrink-0 text-[#5eead4]" />
             <span className="font-semibold">
               {tr("Related to your selected area")} ({summary.location.name}):
             </span>
@@ -484,7 +484,7 @@ export function CitizenPlaybooks({
                     key={hid}
                     type="button"
                     onClick={() => handleOpenHazard(hid)}
-                    className="rounded-lg border border-[#e7be74] bg-white px-2.5 py-1 text-[11px] font-bold text-[#7c3f00] hover:bg-[#fef3d6]"
+                    className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#092230] hover:bg-white/90"
                   >
                     {matchedPb.title}
                   </button>
@@ -493,11 +493,13 @@ export function CitizenPlaybooks({
             </div>
           </div>
         )}
+      </section>
 
-        {/* Six Hazard Categories */}
+      {/* Six Hazard Categories */}
+      <section className="resq-card rounded-3xl p-5 sm:p-6">
         <div
           aria-label={tr("All six disaster playbooks")}
-          className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
         >
           {allPlaybooks.map((playbook) => {
             const visual = HAZARD_VISUALS[playbook.icon];

@@ -1,8 +1,9 @@
 import { DivaMap, type MapData } from "@/components/diva/DivaMap";
+import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { CitizenSafetySummary } from "@/lib/citizenSummary";
 import { cn } from "@/lib/utils";
-import { CITIZEN_DEFAULT_MAP_LAYERS } from "@/pages/homeUi";
+import { CITIZEN_DEFAULT_MAP_LAYERS, type CitizenTabId } from "@/pages/homeUi";
 import {
   Building2,
   ExternalLink,
@@ -20,6 +21,8 @@ interface CitizenSafePlacesProps {
   mapData: MapData;
   selectedAreaId: string;
   onSelectArea: (id: string) => void;
+  hasChosenLocation?: boolean;
+  onNavigateTab?: (tab: CitizenTabId) => void;
 }
 
 export function CitizenSafePlaces({
@@ -27,79 +30,96 @@ export function CitizenSafePlaces({
   mapData,
   selectedAreaId,
   onSelectArea,
+  hasChosenLocation = true,
+  onNavigateTab,
 }: CitizenSafePlacesProps) {
   const { tr } = useLanguage();
   const { shelters } = summary;
 
+  if (!hasChosenLocation) {
+    return (
+      <div data-testid="citizen-safe-places-view" className="space-y-5">
+        <section className="rounded-[28px] bg-gradient-to-br from-[#081f2c] via-[#0d2f42] to-[#13465c] p-6 text-white shadow-[0_18px_40px_rgba(8,31,44,0.16)] sm:p-8">
+          <h1 className="resq-display text-2xl font-extrabold text-white">
+            {tr("Find a Safe Place")}
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80">
+            {tr("Select an area or allow location access on My Safety to view shelters mapped near you.")}
+          </p>
+          {onNavigateTab && (
+            <Button
+              type="button"
+              onClick={() => onNavigateTab("my-safety")}
+              className="mt-5 h-11 rounded-full bg-white px-5 text-xs font-extrabold text-[#092230] hover:bg-white/90"
+            >
+              {tr("Go to My Safety")}
+            </Button>
+          )}
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div data-testid="citizen-safe-places-view" className="space-y-5">
-      {/* Top Safe-Place Summary & Verification Disclosures */}
-      <section className="resq-card rounded-3xl p-5 sm:p-6">
+      {/* Top Safe-Place Coastal Banner & Verification Disclosures */}
+      <section className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#081f2c] via-[#0d2f42] to-[#13465c] p-5 text-white shadow-[0_18px_40px_rgba(8,31,44,0.16)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0e6d82]">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#99f6e4]">
                 {tr("Find a Safe Place")} · {summary.location.name}
               </p>
               <span
                 data-testid="safe-places-freshness-pill"
-                className={cn(
-                  "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
-                  summary.freshness.dataStatus === "CURRENT_ONLINE_DATA"
-                    ? "bg-[#e7f6ec] text-[#15803d]"
-                    : summary.freshness.dataStatus === "SAVED_OFFLINE_SNAPSHOT"
-                    ? "bg-[#e4f2f5] text-[#0c5669]"
-                    : summary.freshness.dataStatus === "OUTDATED_SNAPSHOT"
-                    ? "bg-amber-100 text-amber-900"
-                    : "bg-slate-200 text-slate-700"
-                )}
+                className="rounded-full bg-white/14 px-2.5 py-0.5 text-[10px] font-bold text-white"
               >
                 {tr(summary.freshness.dataStatusLabel)} · {tr(summary.freshness.lastUpdatedLabel)}
               </span>
             </div>
-            <h1 className="resq-display mt-1.5 text-xl font-extrabold text-[#0f293a] sm:text-2xl">
+            <h1 className="resq-display mt-2 text-xl font-extrabold text-white sm:text-2xl">
               {tr(shelters.headline)}
             </h1>
-            <p className="mt-1 text-xs leading-relaxed text-[#4f6977]">
+            <p className="mt-1 text-xs leading-relaxed text-white/80">
               {tr(shelters.routeLabel)} — {shelters.routeDetail}
             </p>
           </div>
           <a
             href="tel:1077"
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-[#0e6d82]/25 bg-[#ecf6f8] px-4 text-xs font-bold text-[#0c5669] hover:bg-[#dff0f4]"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#092230] shadow-sm hover:bg-white/90"
           >
-            <PhoneCall className="h-3.5 w-3.5" />
+            <PhoneCall className="h-3.5 w-3.5 text-[#0e6d82]" />
             {tr("Call District Helpline 1077")}
           </a>
         </div>
 
         {/* Honest Verification Notices */}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="flex items-start gap-2.5 rounded-2xl border border-[#0f293a]/7 bg-[#f8fafb] p-3.5 text-xs text-[#3b5766]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0e6d82]" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-white/12 bg-white/10 p-3.5 text-xs text-white/90 backdrop-blur">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5eead4]" />
             <div>
-              <p className="font-bold text-[#0f293a]">{tr("Capacity status")}</p>
-              <p className="mt-0.5 leading-relaxed">{tr(shelters.capacityDisclosure)}</p>
+              <p className="font-bold text-white">{tr("Capacity status")}</p>
+              <p className="mt-0.5 leading-relaxed text-white/80">{tr(shelters.capacityDisclosure)}</p>
             </div>
           </div>
-          <div className="flex items-start gap-2.5 rounded-2xl border border-[#0f293a]/7 bg-[#f8fafb] p-3.5 text-xs text-[#3b5766]">
-            <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-[#0e6d82]" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-white/12 bg-white/10 p-3.5 text-xs text-white/90 backdrop-blur">
+            <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-[#5eead4]" />
             <div>
-              <p className="font-bold text-[#0f293a]">{tr("Contact & opening check")}</p>
-              <p className="mt-0.5 leading-relaxed">{tr(shelters.contactDisclosure)}</p>
+              <p className="font-bold text-white">{tr("Contact & opening check")}</p>
+              <p className="mt-0.5 leading-relaxed text-white/80">{tr(shelters.contactDisclosure)}</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Map-First Split on Desktop (Sticky Map + Scrollable Shelter Directory) */}
+      {/* Map-First Split on Desktop (Sticky Dark-Framed Map + Scrollable Shelter Directory) */}
       <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-        <section className="resq-card overflow-hidden rounded-3xl lg:sticky lg:top-24 lg:col-span-7">
-          <div className="border-b border-[#0f293a]/7 px-4 py-3">
-            <h2 className="text-sm font-bold text-[#0f293a]">
+        <section className="overflow-hidden rounded-[26px] bg-[#071923] text-white shadow-[0_14px_34px_rgba(8,31,44,0.14)] lg:sticky lg:top-32 lg:col-span-7">
+          <div className="border-b border-white/10 px-4 py-3">
+            <h2 className="text-sm font-bold text-white">
               {tr("Shelters & Verified Route Map")}
             </h2>
-            <p className="text-[11px] text-[#5e7784]">
+            <p className="text-[11px] text-white/65">
               {!summary.freshness.isOnline || summary.freshness.isViewingSavedPack
                 ? summary.freshness.cachedTileCount > 0
                   ? `${tr("Saved offline map snapshot")} (${summary.freshness.cachedTileCount} ${tr("map tiles cached")})`

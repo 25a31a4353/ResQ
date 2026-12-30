@@ -218,49 +218,37 @@ export function CitizenFamilyPreparedness({
 
   return (
     <div data-testid="citizen-prepare-family-view" className="manus-no-record space-y-5">
-      {/* 1. OVERALL READINESS OVERVIEW + NEXT RECOMMENDATION */}
-      <section className="resq-card rounded-3xl p-5 sm:p-6">
+      {/* 1. ATMOSPHERIC READINESS HERO WITH SVG RING + NEXT ACTION */}
+      <section className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#081f2c] via-[#0d2f42] to-[#13465c] p-5 text-white shadow-[0_18px_40px_rgba(8,31,44,0.16)] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4f7] px-3 py-1 text-xs font-bold text-[#14657c]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-bold text-[#99f6e4]">
             <HeartHandshake className="h-3.5 w-3.5" />
             {tr("Prepare My Family")}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef8f2] px-3 py-1 text-[11px] font-semibold text-[#166534]">
-            <HardDrive className="h-3.5 w-3.5" />
-            {tr("Saved on this device only · Works offline")}
-          </span>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-[#14374b] sm:text-2xl">
-              {tr("Household Readiness")}
-            </h1>
-            <p className="mt-1 text-sm leading-relaxed text-[#425d6b]">
-              {tr(
-                "Prepare your household before floods, cyclones, landslides, earthquakes, or extreme heat."
-              )}
-            </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-semibold text-white/90">
+              <HardDrive className="h-3.5 w-3.5 text-[#5eead4]" />
+              {tr("Saved on this device only · Works offline")}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="prep-reset-all-btn"
+              onClick={() => setConfirmResetScope("all")}
+              className="h-8 rounded-full border-white/25 bg-white/10 px-3 text-xs font-bold text-white hover:bg-red-500/80 hover:text-white"
+            >
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              {tr("Reset All Data")}
+            </Button>
           </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-testid="prep-reset-all-btn"
-            onClick={() => setConfirmResetScope("all")}
-            className="h-9 rounded-xl border-[#e5c9cc] bg-[#fff9f9] px-3 text-xs font-bold text-[#991b1b] hover:bg-[#feecec]"
-          >
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-            {tr("Reset All Data")}
-          </Button>
         </div>
 
         {confirmResetScope === "all" && (
           <div
             role="alert"
             data-testid="prep-confirm-reset-all"
-            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f5c2c7] bg-[#fff5f5] p-3.5 text-xs text-[#7f1d1d]"
+            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-300 bg-red-50 p-3.5 text-xs text-red-950"
           >
             <div className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="h-4 w-4 shrink-0 text-[#dc2626]" />
@@ -285,7 +273,7 @@ export function CitizenFamilyPreparedness({
                 size="sm"
                 variant="outline"
                 onClick={() => setConfirmResetScope(null)}
-                className="h-8 rounded-lg bg-white px-3 text-xs font-semibold"
+                className="h-8 rounded-lg bg-white px-3 text-xs font-semibold text-[#092230]"
               >
                 {tr("Cancel")}
               </Button>
@@ -293,53 +281,80 @@ export function CitizenFamilyPreparedness({
           </div>
         )}
 
-        {/* Overall Progress Bar */}
-        <div className="mt-4 rounded-2xl border border-[#0f293a]/7 bg-[#f6f9fa] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#0e6d82]">
-              {tr("Overall preparedness progress")}
-            </span>
-            <span
-              data-testid="prep-overall-percent"
-              className="resq-num text-sm font-extrabold text-[#0f293a]"
-            >
-              {progress.overallPercent}% {tr("prepared")} ({progress.totalCompletedUnits} / {progress.totalUnits})
-            </span>
+        {/* Radial Ring + Title + Next Action */}
+        <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
+          <div className="relative grid h-24 w-24 shrink-0 place-items-center">
+            <svg viewBox="0 0 100 100" className="h-24 w-24 -rotate-90">
+              <circle
+                cx="50"
+                cy="50"
+                r="40"
+                fill="none"
+                stroke="rgba(255,255,255,0.16)"
+                strokeWidth="9"
+              />
+              <circle
+                cx="50"
+                cy="50"
+                r="40"
+                fill="none"
+                stroke="#5eead4"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeDasharray={251.2}
+                strokeDashoffset={251.2 - (251.2 * progress.overallPercent) / 100}
+              />
+            </svg>
+            <div className="absolute text-center">
+              <span className="resq-num block text-xl font-extrabold leading-none text-white">
+                {progress.overallPercent}%
+              </span>
+              <span className="mt-0.5 block text-[10px] font-semibold text-white/70">
+                {tr("prepared")}
+              </span>
+            </div>
           </div>
-          <div
-            role="progressbar"
-            aria-valuenow={progress.overallPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#e2e9ec]"
-          >
-            <div
-              className="h-full rounded-full bg-[#0f293a] transition-all duration-300"
-              style={{ width: `${progress.overallPercent}%` }}
-            />
-          </div>
-          <p className="mt-2 text-[11px] text-[#5c7683]">
-            {tr(
-              "General preparedness tracker only — not an official government standard, and completing items does not guarantee safety."
-            )}
-          </p>
-        </div>
 
-        {/* Short Next-Action Recommendation */}
-        <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[#bddae2] bg-[#f2f9fb] p-3.5 text-xs text-[#14475b]">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#156d84]" />
-          <div>
-            <p className="font-bold uppercase tracking-wide text-[#135c72]">
-              {tr("Next recommended step")}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h1 className="resq-display text-2xl font-extrabold text-white sm:text-3xl">
+                {tr("Household Readiness")}
+              </h1>
+              <span
+                data-testid="prep-overall-percent"
+                className="resq-num rounded-full bg-white/12 px-3 py-1 text-xs font-bold text-[#99f6e4]"
+              >
+                {progress.overallPercent}% {tr("prepared")} ({progress.totalCompletedUnits} / {progress.totalUnits})
+              </span>
+            </div>
+            <p className="mt-1 text-sm leading-relaxed text-white/80">
+              {tr(
+                "Prepare your household before floods, cyclones, landslides, earthquakes, or extreme heat."
+              )}
             </p>
-            <p data-testid="prep-next-recommendation" className="mt-0.5 text-sm font-semibold text-[#123347]">
-              {resolvePrepText(progress.nextRecommendation, language)}
+
+            <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-white/12 bg-white/10 p-3 text-xs backdrop-blur">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#5eead4]" />
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#99f6e4]">
+                  {tr("Next recommended step")}
+                </p>
+                <p data-testid="prep-next-recommendation" className="mt-0.5 font-semibold text-white">
+                  {resolvePrepText(progress.nextRecommendation, language)}
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-2 text-[11px] text-white/65">
+              {tr(
+                "General preparedness tracker only — not an official government standard, and completing items does not guarantee safety."
+              )}
             </p>
           </div>
         </div>
 
         {/* 2. FOUR MODULE SELECTOR CARDS */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {MODULE_ORDER.map((modId) => {
             const card = moduleCards[modId];
             const Icon = card.Icon;
@@ -356,16 +371,16 @@ export function CitizenFamilyPreparedness({
                 className={cn(
                   "flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all",
                   active
-                    ? "border-[#156d84] bg-[#eef7f9] shadow-sm ring-1 ring-[#156d84]/25"
-                    : "border-[#dce8ec] bg-[#fbfdfe] hover:border-[#9ec8d3] hover:bg-white"
+                    ? "border-white bg-white text-[#092230] shadow-md"
+                    : "border-white/15 bg-white/10 text-white hover:bg-white/16"
                 )}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={cn(
-                        "grid h-9 w-9 place-items-center rounded-xl",
-                        active ? "bg-[#15455d] text-white" : "bg-[#e7f4f7] text-[#14657c]"
+                        "grid h-8 w-8 place-items-center rounded-xl",
+                        active ? "bg-[#092230] text-white" : "bg-white/15 text-[#5eead4]"
                       )}
                     >
                       <Icon className="h-4 w-4" />
@@ -373,18 +388,22 @@ export function CitizenFamilyPreparedness({
                     <span
                       data-testid={`prep-module-status-${modId}`}
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                        active ? "bg-white text-[#125268]" : "bg-[#eef4f6] text-[#3f5e6e]"
+                        "resq-num rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                        active ? "bg-[#e6f3f6] text-[#0c5669]" : "bg-white/15 text-white"
                       )}
                     >
                       {card.statusText}
                     </span>
                   </div>
-                  <h2 className="mt-2.5 text-sm font-extrabold text-[#14374b]">{card.title}</h2>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#526d7a]">{card.desc}</p>
+                  <h2 className={cn("mt-2.5 text-sm font-extrabold", active ? "text-[#092230]" : "text-white")}>
+                    {card.title}
+                  </h2>
+                  <p className={cn("mt-0.5 text-[11px] leading-relaxed", active ? "text-[#496473]" : "text-white/75")}>
+                    {card.desc}
+                  </p>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-[11px] font-bold text-[#14657c]">
+                <div className={cn("mt-3 flex items-center justify-between text-[11px] font-bold", active ? "text-[#0e6d82]" : "text-[#99f6e4]")}>
                   <span>{modId === "family-plan" ? tr("Edit plan") : tr("Open module")}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </div>

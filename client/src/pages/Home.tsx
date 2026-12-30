@@ -26,7 +26,7 @@ import type {
   IndiaHighAlertNotification,
   LiveCoordinatesAlertResponse,
 } from "@shared/notifications";
-import { buildIndiaLocationSearch, resolveIndiaLocationFromSearch, resolveIndiaLocationSelection, type EnvironmentalContext, type IndiaLocation, type IndiaLocationContext } from "@shared/india";
+import { buildIndiaLocationSearch, resolveIndiaLocationFromSearch, resolveIndiaLocationSelection, STATE_CONFIGURATIONS, stateConfigToLocation, type EnvironmentalContext, type IndiaLocation, type IndiaLocationContext } from "@shared/india";
 import {
   dispatchLiveLocationBrowserNotification,
   getOfflineSosQueue,
@@ -51,10 +51,10 @@ import {
   isStandaloneMobileOrOffline,
   searchStandaloneIndiaLocations,
 } from "@/lib/standaloneFallback";
-import { BarChart3, Bell, BookOpenCheck, Bot, Building2, ChevronDown, CircleAlert, CloudRain, Crosshair, Database, Download, DownloadCloud, FileText, Filter, FlaskConical, HeartHandshake, History, Layers3, Loader2, MapPin, Menu, MoreHorizontal, PanelRightOpen, Radio, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Upload, Users, WifiOff, X } from "lucide-react";
+import { BarChart3, Bell, BookOpenCheck, Bot, Building2, ChevronDown, CircleAlert, CloudRain, Compass, Crosshair, Database, Download, DownloadCloud, FileText, Filter, FlaskConical, HeartHandshake, History, Layers3, Loader2, MapPin, Menu, MoreHorizontal, PanelRightOpen, Radio, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Upload, Users, WifiOff, X } from "lucide-react";
 import { MobileBottomNav } from "@/components/diva/MobileBottomNav";
 import { buildCitizenSummary } from "@/lib/citizenSummary";
-import { CitizenSafetyHome } from "@/components/diva/citizen/CitizenSafetyHome";
+import { CitizenSafetyHome, type CitizenLocationAccessMode } from "@/components/diva/citizen/CitizenSafetyHome";
 import { CitizenSafePlaces } from "@/components/diva/citizen/CitizenSafePlaces";
 import { CitizenPlaybooks } from "@/components/diva/citizen/CitizenPlaybooks";
 import { CitizenFamilyPreparedness } from "@/components/diva/citizen/CitizenFamilyPreparedness";
@@ -173,6 +173,19 @@ export default function Home() {
   const [showScenarioPanel, setShowScenarioPanel] = useState(true);
   const [search, setSearch] = useState("");
   const [indiaLocation, setIndiaLocation] = useState<IndiaLocation>(() => initialIndiaLocation.location);
+  const initialHasExplicitLocation = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    return Boolean(params.get("location") || params.get("locationId") || params.get("locationData"));
+  }, []);
+  const [locationAccessMode, setLocationAccessMode] = useState<CitizenLocationAccessMode>(() => {
+    if (initialHasExplicitLocation) return "browsing_other";
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      return "permission_denied";
+    }
+    return "requesting_gps";
+  });
+  const [isBrowseOtherPanelOpen, setIsBrowseOtherPanelOpen] = useState(false);
+  const hasRequestedStartupGpsRef = useRef(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(() => initialIndiaLocation.isFallback && initialIndiaLocation.requested ? selectedLocationFallbackMessage(initialIndiaLocation.requested) : null);
   const [filters, setFilters] = useState({ hazards: [] as string[], riskLevels: [] as RiskLevel[], priority: [] as Array<"Immediate" | "High" | "Moderate" | "Low">, minimumPopulation: 0, capacity: [] as Array<"Adequate" | "Constrained" | "Insufficient"> });
   const [narrative, setNarrative] = useState<DecisionNarrative | null>(null);
@@ -253,7 +266,7 @@ export default function Home() {
   const environmentQuery = trpc.diva.environment.useQuery(selectedCoordinates, { enabled: !standaloneMode, staleTime: 10 * 60 * 1000 });
   const effectiveEnvironment = environmentQuery.data ?? standaloneEnvironment;
   const indiaContextRequest = trpc.diva.india.context.useQuery(indiaLocation, {
-    enabled: !standaloneMode,
+    enabled: !standaloneMode && (viewMode === "technical" || locationAccessMode === "current_location" || locationAccessMode === "browsing_other"),
     staleTime: 10 * 60 * 1000,
     retry: 1,
     retryDelay: 500,
@@ -262,6 +275,7 @@ export default function Home() {
 
   // Compute on-device fallback context, environment, and alerts whenever offline, APK standalone, or server unreachable
   useEffect(() => {
+    if (viewMode === "citizen" && (locationAccessMode === "requesting_gps" || locationAccessMode === "permission_denied")) return;
     if (!standaloneMode && !indiaContextRequest.isError) return;
     let cancelled = false;
     buildStandaloneIndiaContext(indiaLocation)
@@ -275,7 +289,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [indiaContextRequest.isError, indiaLocation, standaloneMode]);
+  }, [indiaContextRequest.isError, indiaLocation, locationAccessMode, standaloneMode, viewMode]);
 
   useEffect(() => {
     if (!standaloneMode && !environmentQuery.isError) return;
@@ -400,8 +414,9 @@ export default function Home() {
     setIsInstallGuideOpen(true);
   }, [installPromptEvent]);
 
-  const checkUserLiveGpsAlerts = useCallback(async (userTriggered = true) => {
+  const checkUserLiveGpsAlerts = useCallback(async (userTriggered = true, syncCitizenLocation = true) => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      if (syncCitizenLocation) setLocationAccessMode("permission_denied");
       if (userTriggered) setLiveLocationError("GPS geolocation is unavailable in this browser.");
       return;
     }
@@ -431,8 +446,16 @@ export default function Home() {
           setLiveLocationAlert(res);
           setLiveLocationError(null);
           saveLiveLocationAlert(res);
+          if (syncCitizenLocation) {
+            setExplicitSavedPack(null);
+            setIndiaLocation(res.alert.location);
+            setLocationNotice(null);
+            setLocationAccessMode("current_location");
+            setIsBrowseOtherPanelOpen(false);
+          }
           await dispatchLiveLocationBrowserNotification(res, userTriggered ? { forceNotify: true } : undefined);
         } catch {
+          if (syncCitizenLocation) setLocationAccessMode("permission_denied");
           if (userTriggered) setLiveLocationError("Could not evaluate live GPS alert right now.");
         } finally {
           setIsLocatingGps(false);
@@ -440,32 +463,24 @@ export default function Home() {
       },
       err => {
         setIsLocatingGps(false);
-        if (userTriggered) {
-          setLiveLocationError(`GPS permission unavailable (${err.message}).`);
+        if (syncCitizenLocation) {
+          setLocationAccessMode(prev => (prev === "browsing_other" && userTriggered ? "browsing_other" : "permission_denied"));
         }
+        setLiveLocationError(`GPS permission unavailable (${err.message}).`);
       },
-      { enableHighAccuracy: false, timeout: 6000, maximumAge: 5 * 60 * 1000 }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 5 * 60 * 1000 }
     );
   }, [standaloneMode]);
 
-  // Automatically check user's live GPS alert once on idle ONLY if geolocation permission was already granted
+  // Request user's current location automatically at startup when no explicit URL location was provided
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("permissions" in navigator)) return;
-    let cancelled = false;
-    navigator.permissions
-      .query({ name: "geolocation" as PermissionName })
-      .then(status => {
-        if (!cancelled && status.state === "granted") {
-          setTimeout(() => {
-            if (!cancelled) void checkUserLiveGpsAlerts(false);
-          }, 2500);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [checkUserLiveGpsAlerts]);
+    if (viewMode !== "citizen") return;
+    if (initialHasExplicitLocation) return;
+    if (locationAccessMode !== "requesting_gps") return;
+    if (hasRequestedStartupGpsRef.current) return;
+    hasRequestedStartupGpsRef.current = true;
+    void checkUserLiveGpsAlerts(false, true);
+  }, [checkUserLiveGpsAlerts, initialHasExplicitLocation, locationAccessMode, viewMode]);
   const nationwideMapQuery = trpc.diva.india.nationwideMap.useQuery(undefined, { enabled: !standaloneMode, staleTime: 5 * 60 * 1000, refetchInterval: 5 * 60 * 1000, retry: 1 });
   const effectiveNationwide = nationwideMapQuery.data ?? standaloneNationwide;
   const realDistrict = lookupRealDistrict(
@@ -738,11 +753,12 @@ export default function Home() {
     sourceNote: `Direct geometric distance: ${(Math.round(straightDistKm * 10) / 10)} km (OSRM road route unavailable — not a road route).`,
   } : undefined;
   const selectedContextLoading =
-    (!standaloneMode &&
-      !mapLocationContext &&
-      !indiaContextRequest.isError &&
-      (indiaContextRequest.isLoading ||
-        (indiaContextRequest.isFetching && indiaContextRequest.data?.location.id !== indiaLocation.id)));
+    (viewMode === "technical" || locationAccessMode === "current_location" || locationAccessMode === "browsing_other") &&
+    !standaloneMode &&
+    !mapLocationContext &&
+    !indiaContextRequest.isError &&
+    (indiaContextRequest.isLoading ||
+      (indiaContextRequest.isFetching && indiaContextRequest.data?.location.id !== indiaLocation.id));
   const mappedAreas = useMemo(() => filteredQuery.data ? filteredQuery.data.map(item => item.area) : allAreas, [allAreas, filteredQuery.data]);
   const searchResults = useMemo(() => search.trim().length > 1 ? allAreas.filter(area => `${area.name} ${area.district} ${area.id}`.toLowerCase().includes(search.toLowerCase())).slice(0, 6) : [], [allAreas, search]);
   const headerSearchRef = useRef<HTMLDivElement>(null);
@@ -872,6 +888,34 @@ export default function Home() {
     const nextSearch = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
   }, []);
+
+  const selectBrowsedLocation = useCallback(
+    (loc: IndiaLocation, targetTab?: CitizenTabId) => {
+      setExplicitSavedPack(null);
+      setIndiaLocation(loc);
+      setLocationNotice(null);
+      setLocationAccessMode("browsing_other");
+      setIsBrowseOtherPanelOpen(false);
+      window.history.replaceState(null, "", buildIndiaLocationSearch(loc, targetTab ?? citizenTab));
+      setSearch("");
+      setIsHeaderSearchOpen(false);
+      setHeaderSearchActiveIndex(-1);
+    },
+    [citizenTab]
+  );
+
+  const citizenStateChoices = useMemo(
+    () => Object.values(STATE_CONFIGURATIONS).map(stateConfigToLocation),
+    []
+  );
+
+  const citizenMapData = useMemo(() => {
+    if (!divaMapData) return undefined;
+    if (locationAccessMode === "current_location") {
+      return { ...divaMapData, areas: [] };
+    }
+    return divaMapData;
+  }, [divaMapData, locationAccessMode]);
 
   const citizenSummary = useMemo(
     () =>
@@ -1070,113 +1114,134 @@ export default function Home() {
               </div>
             </div>
 
-            <div ref={headerSearchRef} className="relative order-3 flex w-full basis-full items-center gap-2 lg:order-2 lg:mx-auto lg:max-w-[480px] lg:basis-auto">
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7c929d]" />
-                <Input
-                  value={search}
-                  onChange={event => {
-                    setSearch(event.target.value);
-                    setIsHeaderSearchOpen(true);
-                    setHeaderSearchActiveIndex(-1);
-                  }}
-                  onFocus={() => {
-                    if (search.trim().length > 0) setIsHeaderSearchOpen(true);
-                  }}
-                  onKeyDown={event => {
-                    const indianItems = effectiveIndiaHeaderItems;
-                    if (event.key === "ArrowDown") {
-                      event.preventDefault();
+            {locationAccessMode === "current_location" && !isBrowseOtherPanelOpen ? (
+              <div className="order-3 flex w-full basis-full items-center justify-between gap-2 rounded-full border border-[#0e6d82]/20 bg-[#eef8fa] px-3 py-1.5 lg:order-2 lg:mx-auto lg:max-w-[480px] lg:basis-auto">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Crosshair className="h-3.5 w-3.5 shrink-0 text-[#0e6d82]" />
+                  <span className="truncate text-xs font-bold text-[#092230]">
+                    {tr("Your Current Location")}: {indiaLocation.name}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="browse-other-areas-btn"
+                  onClick={() => setIsBrowseOtherPanelOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#092230] px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#0e394e]"
+                >
+                  <Compass className="h-3 w-3 text-[#5eead4]" />
+                  {tr("View Other States / Areas")}
+                </button>
+              </div>
+            ) : (
+              <div ref={headerSearchRef} className="relative order-3 flex w-full basis-full items-center gap-2 lg:order-2 lg:mx-auto lg:max-w-[480px] lg:basis-auto">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7c929d]" />
+                  <Input
+                    value={search}
+                    onChange={event => {
+                      setSearch(event.target.value);
                       setIsHeaderSearchOpen(true);
-                      if (indianItems.length > 0) {
-                        setHeaderSearchActiveIndex(prev => (prev < indianItems.length - 1 ? prev + 1 : 0));
-                      }
-                    } else if (event.key === "ArrowUp") {
-                      event.preventDefault();
-                      if (indianItems.length > 0) {
-                        setHeaderSearchActiveIndex(prev => (prev > 0 ? prev - 1 : indianItems.length - 1));
-                      }
-                    } else if (event.key === "Enter") {
-                      event.preventDefault();
-                      if (indianItems.length > 0) {
-                        const loc = headerSearchActiveIndex >= 0 && headerSearchActiveIndex < indianItems.length
-                          ? indianItems[headerSearchActiveIndex]
-                          : indianItems[0];
-                        setIndiaLocation(loc);
-                        setLocationNotice(null);
-                        window.history.replaceState(null, "", buildIndiaLocationSearch(loc, citizenTab));
-                        setSearch("");
+                      setHeaderSearchActiveIndex(-1);
+                    }}
+                    onFocus={() => {
+                      if (search.trim().length > 0) setIsHeaderSearchOpen(true);
+                    }}
+                    onKeyDown={event => {
+                      const indianItems = effectiveIndiaHeaderItems;
+                      if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        setIsHeaderSearchOpen(true);
+                        if (indianItems.length > 0) {
+                          setHeaderSearchActiveIndex(prev => (prev < indianItems.length - 1 ? prev + 1 : 0));
+                        }
+                      } else if (event.key === "ArrowUp") {
+                        event.preventDefault();
+                        if (indianItems.length > 0) {
+                          setHeaderSearchActiveIndex(prev => (prev > 0 ? prev - 1 : indianItems.length - 1));
+                        }
+                      } else if (event.key === "Enter") {
+                        event.preventDefault();
+                        if (indianItems.length > 0) {
+                          const loc = headerSearchActiveIndex >= 0 && headerSearchActiveIndex < indianItems.length
+                            ? indianItems[headerSearchActiveIndex]
+                            : indianItems[0];
+                          selectBrowsedLocation(loc);
+                        }
+                      } else if (event.key === "Escape") {
                         setIsHeaderSearchOpen(false);
                         setHeaderSearchActiveIndex(-1);
                       }
-                    } else if (event.key === "Escape") {
-                      setIsHeaderSearchOpen(false);
-                      setHeaderSearchActiveIndex(-1);
-                    }
-                  }}
-                  placeholder={tr("Search your village, town, or district...")}
-                  className="h-9 rounded-full border-[#0f293a]/12 bg-[#f3f6f7] pl-9 pr-8 text-sm focus-visible:bg-white lg:h-10"
-                  aria-label={tr("Search your village, town, or district...")}
-                />
-                {search.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearch("");
-                      setIsHeaderSearchOpen(false);
-                      setHeaderSearchActiveIndex(-1);
                     }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7c929d] hover:text-black"
-                    aria-label="Clear search"
+                    placeholder={tr("Search your village, town, or district...")}
+                    className="h-9 rounded-full border-[#0f293a]/12 bg-[#f3f6f7] pl-9 pr-8 text-sm focus-visible:bg-white lg:h-10"
+                    aria-label={tr("Search your village, town, or district...")}
+                  />
+                  {search.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch("");
+                        setIsHeaderSearchOpen(false);
+                        setHeaderSearchActiveIndex(-1);
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7c929d] hover:text-black"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  {isHeaderSearchOpen && (effectiveIndiaHeaderItems.length > 0 || (!standaloneMode && search.trim().length >= 2 && indiaHeaderSearch.isLoading)) && (
+                    <div className="absolute top-11 z-50 max-h-[380px] w-full overflow-y-auto rounded-xl border border-[#dce6e9] bg-white p-1.5 shadow-2xl">
+                      {!standaloneMode && indiaHeaderSearch.isLoading && (
+                        <p className="px-3 py-2 text-xs text-[#7a8994]">{tr("Searching Indian locations…")}</p>
+                      )}
+                      {effectiveIndiaHeaderItems.map((item, idx) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => selectBrowsedLocation(item)}
+                          className={cn(
+                            "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors",
+                            idx === headerSearchActiveIndex ? "bg-[#e2f1f4]" : "hover:bg-[#eff7f8]"
+                          )}
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-semibold text-[#274a60]">{item.name}</span>
+                            <span className="block truncate text-[10px] text-[#7a8994]">{trCategory(item.category)} · {item.displayName}</span>
+                          </span>
+                          <MapPin className="ml-2 h-3.5 w-3.5 shrink-0 text-[#1f788d]" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  data-testid="return-my-location-btn"
+                  onClick={() => void checkUserLiveGpsAlerts(true, true)}
+                  disabled={isLocatingGps}
+                  className="h-9 w-9 shrink-0 rounded-2xl border-[#cde0e4] bg-[#eef8fa] text-[#15647a] lg:h-10 lg:w-10"
+                  aria-label={tr("Back to My Current Location")}
+                  title={tr("Back to My Current Location")}
+                >
+                  {isLocatingGps ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />}
+                </Button>
+                {locationAccessMode === "current_location" && isBrowseOtherPanelOpen && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsBrowseOtherPanelOpen(false)}
+                    className="h-9 w-9 shrink-0 rounded-full text-[#587280]"
+                    aria-label={tr("Close")}
                   >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                {isHeaderSearchOpen && (effectiveIndiaHeaderItems.length > 0 || (!standaloneMode && search.trim().length >= 2 && indiaHeaderSearch.isLoading)) && (
-                  <div className="absolute top-11 z-50 max-h-[380px] w-full overflow-y-auto rounded-xl border border-[#dce6e9] bg-white p-1.5 shadow-2xl">
-                    {!standaloneMode && indiaHeaderSearch.isLoading && (
-                      <p className="px-3 py-2 text-xs text-[#7a8994]">{tr("Searching Indian locations…")}</p>
-                    )}
-                    {effectiveIndiaHeaderItems.map((item, idx) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setIndiaLocation(item);
-                          setLocationNotice(null);
-                          window.history.replaceState(null, "", buildIndiaLocationSearch(item, citizenTab));
-                          setSearch("");
-                          setIsHeaderSearchOpen(false);
-                          setHeaderSearchActiveIndex(-1);
-                        }}
-                        className={cn(
-                          "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors",
-                          idx === headerSearchActiveIndex ? "bg-[#e2f1f4]" : "hover:bg-[#eff7f8]"
-                        )}
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-semibold text-[#274a60]">{item.name}</span>
-                          <span className="block truncate text-[10px] text-[#7a8994]">{trCategory(item.category)} · {item.displayName}</span>
-                        </span>
-                        <MapPin className="ml-2 h-3.5 w-3.5 shrink-0 text-[#1f788d]" />
-                      </button>
-                    ))}
-                  </div>
+                    <X className="h-4 w-4" />
+                  </Button>
                 )}
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={() => void checkUserLiveGpsAlerts(true)}
-                disabled={isLocatingGps}
-                className="h-9 w-9 shrink-0 rounded-2xl border-[#cde0e4] bg-[#eef8fa] text-[#15647a] lg:hidden"
-                aria-label={tr("Use My Location")}
-                title={tr("Use My Location")}
-              >
-                {isLocatingGps ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />}
-              </Button>
-            </div>
+            )}
 
             <div className="order-2 ml-auto flex items-center gap-1.5 lg:order-3 lg:gap-2">
               <span
@@ -1212,59 +1277,79 @@ export default function Home() {
               </Button>
             </div>
           </div>
-        </header>
 
-        <div className="flex min-h-[calc(100vh-66px)]">
-          <aside className="hidden w-[236px] shrink-0 flex-col border-r border-[#0f293a]/8 bg-white/85 p-3 backdrop-blur lg:flex">
-            <p className="px-3 pb-2 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6d8593]">
-              {tr("Citizen Safety Companion")}
-            </p>
-            <nav aria-label={tr("Citizen navigation")} className="space-y-1.5">
-              {citizenNavItems.map(item => {
-                const Icon = item.icon;
-                const active = citizenTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-testid={`citizen-nav-${item.id}`}
-                    onClick={() => selectCitizenTab(item.id)}
-                    className={cn(
-                      "flex w-full items-start gap-3 rounded-2xl px-3 py-2.5 text-left transition-all",
-                      active
-                        ? "bg-[#0f293a] text-white shadow-xs"
-                        : "text-[#3a5565] hover:bg-[#eef3f5]"
-                    )}
-                  >
-                    <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", active ? "text-[#7dd3e8]" : "text-[#587484]")} />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{tr(citizenTabLabel(item.id))}</span>
-                      <span className={cn("block text-[10px]", active ? "text-white/75" : "text-[#6b8492]")}>
-                        {tr(item.hint)}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
+          {/* Desktop 5-Pillar Horizontal Navigation Bar (eliminates enterprise admin sidebar) */}
+          <div className="hidden border-t border-[#0f293a]/6 bg-[#f7f9fa]/90 px-6 py-2 lg:block">
+            <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4">
+              <nav aria-label={tr("Citizen navigation")} className="flex items-center gap-1 rounded-full bg-[#e8eef1] p-1">
+                {citizenNavItems.map(item => {
+                  const Icon = item.icon;
+                  const active = citizenTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`citizen-nav-${item.id}`}
+                      onClick={() => selectCitizenTab(item.id)}
+                      title={tr(item.hint)}
+                      className={cn(
+                        "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold transition-all",
+                        active
+                          ? "bg-[#092230] text-white shadow-sm"
+                          : "text-[#385566] hover:bg-white/80 hover:text-[#092230]"
+                      )}
+                    >
+                      <Icon className={cn("h-3.5 w-3.5 shrink-0", active ? "text-[#5eead4]" : "text-[#0e6d82]")} />
+                      <span>{tr(citizenTabLabel(item.id))}</span>
+                    </button>
+                  );
+                })}
+              </nav>
 
-            <div className="mt-auto space-y-2.5 border-t border-[#0f293a]/8 pt-3">
-              <button
-                type="button"
-                onClick={() => selectWorkspace("dashboard")}
-                className="flex w-full items-center justify-between rounded-2xl border border-[#0f293a]/10 bg-[#f6f9fa] px-3 py-2 text-left text-xs font-semibold text-[#2b4a5b] hover:bg-[#eaf1f4]"
-              >
-                <span>{tr("Technical / Responder View")}</span>
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-              </button>
-              <p className="px-2 text-[10px] leading-relaxed text-[#6b8492]">
+              <p className="hidden truncate text-[11px] font-medium text-[#5c7583] xl:block">
                 {tr(citizenSummary.safetyStatus.authorityDisclaimer)}
               </p>
             </div>
-          </aside>
+          </div>
+        {/* Quick 13-State Explorer Strip when switching away from Current Location */}
+        {isBrowseOtherPanelOpen && (
+          <div
+            data-testid="browse-other-states-strip"
+            className="border-t border-[#0f293a]/10 bg-[#eef5f7] px-4 py-3 lg:px-6"
+          >
+            <div className="mx-auto max-w-[1280px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#0e5266]">
+                  {tr("Or choose a covered state quickly:")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsBrowseOtherPanelOpen(false)}
+                  className="text-xs font-bold text-[#0e5266] hover:underline"
+                >
+                  {tr("Close")}
+                </button>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {citizenStateChoices.map(st => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => selectBrowsedLocation(st)}
+                    className="rounded-full border border-[#0f293a]/15 bg-white px-3 py-1 text-xs font-semibold text-[#0f293a] transition-colors hover:bg-[#092230] hover:text-white"
+                  >
+                    {st.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+        </header>
 
-          <main className="min-w-0 flex-1 p-3.5 pb-24 sm:p-5 sm:pb-24 lg:p-7 lg:pb-10">
-            <div className="mx-auto max-w-6xl">
+        <div className="min-h-[calc(100vh-116px)]">
+          <main className="mx-auto max-w-[1280px] p-3.5 pb-24 sm:p-5 sm:pb-24 lg:px-6 lg:py-6 lg:pb-12">
+            <div>
               {locationNotice && (
                 <div role="status" className="mb-3 flex items-center gap-2 rounded-xl border border-[#ead6a3] bg-[#fff8e7] px-3 py-2 text-xs font-medium text-[#795c16]">
                   <CircleAlert className="h-4 w-4 shrink-0" />
@@ -1275,11 +1360,16 @@ export default function Home() {
               {citizenTab === "my-safety" && (
                 <CitizenSafetyHome
                   summary={citizenSummary}
-                  mapData={divaMapData}
+                  mapData={citizenMapData ?? divaMapData}
                   selectedAreaId={selectedId}
                   isLocatingGps={isLocatingGps || checkLiveCoordsAlert.isPending}
+                  locationAccessMode={locationAccessMode}
+                  gpsLocationError={liveLocationError}
                   onSelectArea={selectArea}
-                  onCheckLiveGps={() => void checkUserLiveGpsAlerts(true)}
+                  onCheckLiveGps={() => void checkUserLiveGpsAlerts(true, true)}
+                  onOpenBrowseAreas={() => setIsBrowseOtherPanelOpen(true)}
+                  onSkipGpsToBrowse={() => setLocationAccessMode("permission_denied")}
+                  onChooseManualLocation={loc => selectBrowsedLocation(loc, "my-safety")}
                   onNavigateTab={selectCitizenTab}
                   onOpenSos={() => setIsSosOpen(true)}
                   onExitSavedPack={() => setExplicitSavedPack(null)}
@@ -1289,9 +1379,11 @@ export default function Home() {
               {citizenTab === "safe-places" && (
                 <CitizenSafePlaces
                   summary={citizenSummary}
-                  mapData={divaMapData}
+                  mapData={citizenMapData ?? divaMapData}
                   selectedAreaId={selectedId}
                   onSelectArea={selectArea}
+                  hasChosenLocation={locationAccessMode === "current_location" || locationAccessMode === "browsing_other"}
+                  onNavigateTab={selectCitizenTab}
                 />
               )}
 
@@ -1318,6 +1410,8 @@ export default function Home() {
                     setExplicitSavedPack(pack);
                     setIndiaLocation(pack.location);
                     setLocationNotice(null);
+                    setLocationAccessMode("browsing_other");
+                    setIsBrowseOtherPanelOpen(false);
                     window.history.replaceState(
                       null,
                       "",
