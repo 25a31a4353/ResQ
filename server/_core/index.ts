@@ -53,6 +53,11 @@ async function startServer() {
 
   registerStorageProxy(app);
 
+  // Lightweight readiness endpoint for Render / PaaS health checks
+  app.get("/healthz", (_req, res) => {
+    res.status(200).json({ ok: true, service: "resq" });
+  });
+
   registerOAuthRoutes(app);
   // tRPC API
   app.use(

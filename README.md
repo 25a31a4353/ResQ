@@ -122,6 +122,14 @@ npm run build   # Production Vite + esbuild bundle (dist/public + dist/index.js)
 npm start       # Start the generated production server
 ```
 
+## Free cloud deployment (Render `$0`)
+
+This repository includes a 1-click [`render.yaml`](render.yaml) Blueprint for **Render Free Web Service** (`$0`, no credit card required):
+
+1. Sign in to [Render](https://dashboard.render.com/) with GitHub and choose **New + → Blueprint**.
+2. Select `25a31a4353/ResQ` (`main` branch). Render automatically applies `render.yaml` (`npm install --include=dev --legacy-peer-deps && npm run build`, `npm start`, `/healthz` health check, Node `22`, and an auto-generated `JWT_SECRET`).
+3. Optional: add `DATABASE_URL` (e.g., from a free MySQL-compatible DB such as TiDB Cloud) in **Environment** if you want SOS dispatches and reports to persist across free-tier sleeps/redeploys.
+
 ## Environment configuration
 
 Core weather, warning, geology, geocoding, facility, and routing APIs require **no API keys**. Optional environment variables (documented in `.env.example` and `ResQ_Inputs_DataSources_APIKeys.pdf`) include:
