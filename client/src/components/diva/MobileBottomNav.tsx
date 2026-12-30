@@ -1,22 +1,28 @@
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
-import type { WorkspaceId } from "@/pages/homeUi";
-import { BarChart3, Bell, MapPin, Menu, ShieldAlert } from "lucide-react";
+import { citizenTabShortLabel, type CitizenTabId, type WorkspaceId } from "@/pages/homeUi";
+import { BarChart3, Bell, BookOpenCheck, DownloadCloud, HeartHandshake, MapPin, Menu, ShieldAlert, ShieldCheck } from "lucide-react";
 
 interface MobileBottomNavProps {
-  activeWorkspace: WorkspaceId;
+  mode?: "citizen" | "technical";
+  activeCitizenTab?: CitizenTabId;
+  onSelectCitizenTab?: (tab: CitizenTabId) => void;
+  activeWorkspace?: WorkspaceId;
   notificationsCount?: number;
   tone?: "light" | "dark";
-  onSelectWorkspace: (workspace: WorkspaceId) => void;
-  onOpenMore: () => void;
+  onSelectWorkspace?: (workspace: WorkspaceId) => void;
+  onOpenMore?: () => void;
 }
 
 /**
- * Native-style mobile bottom navigation dock (visible below lg breakpoint).
- * Leaves the desktop sidebar & top header unchanged.
+ * Mobile bottom navigation dock (visible below lg breakpoint).
+ * Defaults to the 5-pillar Citizen Safety Companion navigation.
  */
 export function MobileBottomNav({
-  activeWorkspace,
+  mode = "technical",
+  activeCitizenTab = "my-safety",
+  onSelectCitizenTab,
+  activeWorkspace = "dashboard",
   notificationsCount = 0,
   tone = "light",
   onSelectWorkspace,
@@ -24,6 +30,51 @@ export function MobileBottomNav({
 }: MobileBottomNavProps) {
   const { tr } = useLanguage();
   const isDark = tone === "dark";
+
+  if (mode === "citizen" && onSelectCitizenTab) {
+    const citizenTabs: Array<{ id: CitizenTabId; icon: typeof ShieldCheck }> = [
+      { id: "my-safety", icon: ShieldCheck },
+      { id: "safe-places", icon: MapPin },
+      { id: "what-to-do", icon: BookOpenCheck },
+      { id: "prepare-family", icon: HeartHandshake },
+      { id: "offline-pack", icon: DownloadCloud },
+    ];
+
+    return (
+      <nav
+        aria-label={tr("Citizen navigation")}
+        data-testid="citizen-mobile-bottom-nav"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#d8e6ea] bg-white/95 px-1 pt-1.5 pb-safe text-[#526b79] shadow-[0_-8px_24px_rgba(20,52,70,0.08)] backdrop-blur-xl lg:hidden"
+      >
+        {citizenTabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeCitizenTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              data-testid={`citizen-mobile-tab-${tab.id}`}
+              onClick={() => onSelectCitizenTab(tab.id)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
+                active ? "text-[#0f5e75]" : "text-[#5f7885] hover:text-[#15384f]"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
+                  active && "bg-[#dff2f6]"
+                )}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <span className="max-w-full truncate px-1">{tr(citizenTabShortLabel(tab.id))}</span>
+            </button>
+          );
+        })}
+      </nav>
+    );
+  }
 
   const tabs: Array<{ id: WorkspaceId; label: string; icon: typeof BarChart3; badge?: number }> = [
     { id: "dashboard", label: "Home", icon: BarChart3 },
@@ -59,7 +110,7 @@ export function MobileBottomNav({
           <button
             key={tab.id}
             type="button"
-            onClick={() => onSelectWorkspace(tab.id)}
+            onClick={() => onSelectWorkspace?.(tab.id)}
             className={cn(
               "relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
               active
@@ -91,7 +142,7 @@ export function MobileBottomNav({
 
       <button
         type="button"
-        onClick={onOpenMore}
+        onClick={() => onOpenMore?.()}
         className={cn(
           "relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
           isMoreActive

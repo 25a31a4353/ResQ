@@ -202,6 +202,7 @@ export function DivaMap({
   zoomOverride,
   is3DMode,
   onToggle3D,
+  simplifiedMode = false,
 }: {
   data?: MapData;
   selectedId?: string;
@@ -213,6 +214,7 @@ export function DivaMap({
   zoomOverride?: number;
   is3DMode?: boolean;
   onToggle3D?: () => void;
+  simplifiedMode?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -1366,6 +1368,7 @@ export function DivaMap({
 
       {/* 2D / 3D Mode Toggle & Zoom Controls */}
       <div className="absolute right-4 top-4 z-20 flex flex-col gap-2">
+        {!simplifiedMode && (
         <div className="flex overflow-hidden rounded-xl border border-[#395460] bg-[#0b202a]/95 shadow-2xl backdrop-blur p-0.5">
           <Button
             size="sm"
@@ -1383,6 +1386,7 @@ export function DivaMap({
             {is3D ? "3D TERRAIN" : "2D FLAT"}
           </Button>
         </div>
+        )}
 
         {/* Zoom controls */}
         <div className="flex flex-col overflow-hidden rounded-xl border border-[#395460] bg-[#0b202a]/95 shadow-2xl backdrop-blur">
@@ -1429,13 +1433,13 @@ export function DivaMap({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-4 right-4 z-10 flex items-center gap-1.5 rounded-lg border border-[#415c67] bg-[#081720]/90 px-2.5 py-1.5 text-[10px] font-medium text-[#b4c9ce] shadow-lg backdrop-blur"><MapIcon className="h-3.5 w-3.5 text-[#77cc81]" /> Satellite imagery · Esri</div>
-      {data?.activeLocation?.location.boundary && <div data-testid="map-boundary-status" className="pointer-events-none absolute bottom-14 left-4 z-10 rounded-lg border border-[#415c67] bg-[#081720]/90 px-2.5 py-1.5 text-[10px] font-semibold text-[#c6dadd]">Boundary rendered · {data.activeLocation.location.name} state extent</div>}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex items-center gap-1.5 rounded-lg border border-[#415c67] bg-[#081720]/90 px-2.5 py-1.5 text-[10px] font-bold tracking-[0.08em] text-[#add7b0] shadow-lg backdrop-blur"><Crosshair className="h-3.5 w-3.5" /> INDIA LOCATION CONTEXT</div>
+      <div className="pointer-events-none absolute bottom-3 right-3 z-10 flex items-center gap-1.5 rounded-lg border border-[#415c67] bg-[#081720]/85 px-2 py-1 text-[10px] font-medium text-[#b4c9ce] shadow-lg backdrop-blur"><MapIcon className="h-3.5 w-3.5 text-[#77cc81]" /> Satellite imagery · Esri</div>
+      {!simplifiedMode && data?.activeLocation?.location.boundary && <div data-testid="map-boundary-status" className="pointer-events-none absolute bottom-14 left-4 z-10 rounded-lg border border-[#415c67] bg-[#081720]/90 px-2.5 py-1.5 text-[10px] font-semibold text-[#c6dadd]">Boundary rendered · {data.activeLocation.location.name} state extent</div>}
+      {!simplifiedMode && <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex items-center gap-1.5 rounded-lg border border-[#415c67] bg-[#081720]/90 px-2.5 py-1.5 text-[10px] font-bold tracking-[0.08em] text-[#add7b0] shadow-lg backdrop-blur"><Crosshair className="h-3.5 w-3.5" /> INDIA LOCATION CONTEXT</div>}
 
 
       {/* ── COMPACT MAP NAVIGATION DROPDOWN (PHASE 18) ─── */}
-      {currentNav && (
+      {!simplifiedMode && currentNav && (
         <div data-testid="safest-road-control-wrapper" className="absolute top-4 left-4 z-30 flex flex-col items-start gap-1.5 max-w-[360px]">
           {/* Compact Trigger Button */}
           <button
@@ -1613,6 +1617,7 @@ export function DivaMap({
       )}
 
       {/* Dynamic Map Legend — Displays only visible layers */}
+      {!simplifiedMode && (
       <div data-testid="map-persistent-legend" className="absolute bottom-12 right-4 z-20 max-w-xs">
         {isLegendOpen ? (
           <div className="rounded-xl border border-[#334e5b] bg-[#071722]/95 p-3 text-xs text-[#cbd5e1] shadow-2xl backdrop-blur-md">
@@ -1712,8 +1717,9 @@ export function DivaMap({
           </button>
         )}
       </div>
+      )}
 
-      {data?.nationwide ? <IndiaOverviewProvenance sources={data.nationwide.sources} statuses={data.nationwide.statuses} updatedAt={data.nationwide.updatedAt} locationContext={data.activeLocation} /> : <div className="pointer-events-none absolute bottom-14 right-4 z-10 hidden items-center gap-1.5 rounded-lg bg-white/90 px-2 py-1 text-[10px] text-[#547080] lg:flex"><LocateFixed className="h-3 w-3" /> Coordinates WGS84</div>}
+      {!simplifiedMode && (data?.nationwide ? <IndiaOverviewProvenance sources={data.nationwide.sources} statuses={data.nationwide.statuses} updatedAt={data.nationwide.updatedAt} locationContext={data.activeLocation} /> : <div className="pointer-events-none absolute bottom-14 right-4 z-10 hidden items-center gap-1.5 rounded-lg bg-white/90 px-2 py-1 text-[10px] text-[#547080] lg:flex"><LocateFixed className="h-3 w-3" /> Coordinates WGS84</div>)}
     </div>
   );
 }

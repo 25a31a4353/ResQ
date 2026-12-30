@@ -1,6 +1,6 @@
 import { RiskBadge } from "@/components/diva/RiskBadge";
 import { DivaMap } from "@/components/diva/DivaMap";
-import { locationDetailsToggleLabel, selectedLocationFallbackMessage, selectedLocationLoadingMessage, workspaceSectionLabel, workspaceTitle, type WorkspaceId } from "./homeUi";
+import { citizenTabLabel, isCitizenTabId, locationDetailsToggleLabel, selectedLocationFallbackMessage, selectedLocationLoadingMessage, workspaceSectionLabel, workspaceTitle, type CitizenTabId, type WorkspaceId } from "./homeUi";
 import { MapCommandWorkspace } from "@/components/diva/MapCommandWorkspace";
 import { IndiaOverviewLayerControls } from "@/components/diva/IndiaOverviewLayerControls";
 import { nationwideLayerControls } from "@/components/diva/nationwideLayerConfig";
@@ -51,8 +51,14 @@ import {
   isStandaloneMobileOrOffline,
   searchStandaloneIndiaLocations,
 } from "@/lib/standaloneFallback";
-import { BarChart3, Bell, Bot, Building2, ChevronDown, CircleAlert, CloudRain, Crosshair, Database, Download, FileText, Filter, FlaskConical, History, Layers3, Loader2, MapPin, Menu, MoreHorizontal, PanelRightOpen, Radio, Search, ShieldAlert, SlidersHorizontal, Smartphone, Sparkles, Upload, Users, WifiOff, X } from "lucide-react";
+import { BarChart3, Bell, BookOpenCheck, Bot, Building2, ChevronDown, CircleAlert, CloudRain, Crosshair, Database, Download, DownloadCloud, FileText, Filter, FlaskConical, HeartHandshake, History, Layers3, Loader2, MapPin, Menu, MoreHorizontal, PanelRightOpen, Radio, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Upload, Users, WifiOff, X } from "lucide-react";
 import { MobileBottomNav } from "@/components/diva/MobileBottomNav";
+import { buildCitizenSummary } from "@/lib/citizenSummary";
+import { CitizenSafetyHome } from "@/components/diva/citizen/CitizenSafetyHome";
+import { CitizenSafePlaces } from "@/components/diva/citizen/CitizenSafePlaces";
+import { CitizenPlaybooks } from "@/components/diva/citizen/CitizenPlaybooks";
+import { CitizenFamilyPreparedness } from "@/components/diva/citizen/CitizenFamilyPreparedness";
+import { CitizenSectionFoundation } from "@/components/diva/citizen/CitizenSectionFoundation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -126,6 +132,21 @@ export default function Home() {
   const { language, t, tr, trHazard, trTier, trCategory } = useLanguage();
   const numLocale = language === "hi" ? "hi-IN" : language === "te" ? "te-IN" : "en-IN";
   const initialIndiaLocation = resolveIndiaLocationSelection(window.location.search);
+  const [viewMode, setViewMode] = useState<"citizen" | "technical">(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedView = params.get("view");
+    const requestedWorkspace = params.get("workspace");
+    if (requestedView === "technical") return "technical";
+    if (requestedWorkspace && navigation.some(item => item.id === requestedWorkspace)) {
+      return "technical";
+    }
+    return "citizen";
+  });
+  const [citizenTab, setCitizenTab] = useState<CitizenTabId>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedWorkspace = params.get("workspace");
+    return isCitizenTabId(requestedWorkspace) ? requestedWorkspace : "my-safety";
+  });
   const [workspace, setWorkspace] = useState<Workspace>(() => {
     const params = new URLSearchParams(window.location.search);
     const requestedWorkspace = params.get("workspace");
@@ -766,8 +787,10 @@ export default function Home() {
   }, []);
 
   const selectWorkspace = useCallback((next: Workspace) => {
+    setViewMode("technical");
     setWorkspace(next);
     const params = new URLSearchParams(window.location.search);
+    params.set("view", "technical");
     params.set("workspace", next);
     const nextSearch = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
@@ -793,6 +816,28 @@ export default function Home() {
       return base;
     });
   }, []);
+
+  const selectCitizenTab = useCallback((next: CitizenTabId) => {
+    setViewMode("citizen");
+    setCitizenTab(next);
+    const params = new URLSearchParams(window.location.search);
+    params.delete("view");
+    params.set("workspace", next);
+    const nextSearch = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
+  }, []);
+
+  const citizenSummary = useMemo(
+    () =>
+      buildCitizenSummary(mapLocationContext, {
+        isOnline,
+        lastUpdatedAt:
+          mapLocationContext?.environment?.observedAt ??
+          mapLocationContext?.decision?.decisionTimestamp ??
+          null,
+      }),
+    [isOnline, mapLocationContext]
+  );
 
   const syncAlertToDashboard = useCallback(
     (alert: IndiaHighAlertNotification, targetWorkspace: "dashboard" | "relocation" | "map" = "dashboard") => {
@@ -875,6 +920,366 @@ export default function Home() {
   if (!effectiveSelected || !mapData || !effectiveDashboardData) return <div className="grid min-h-screen place-items-center bg-[#f4f7f8] p-6 text-center"><div><CircleAlert className="mx-auto h-8 w-8 text-[#bb443f]" /><h1 className="mt-3 text-lg font-bold">Workspace data is unavailable</h1><p className="mt-2 text-sm text-muted-foreground">Please refresh the page. No live data is represented in this demonstration workspace.</p></div></div>;
 
   const { area, analysis } = effectiveSelected;
+  const sharedModals = (
+    <>
+      <SosModal
+        isOpen={isSosOpen}
+        onClose={() => setIsSosOpen(false)}
+        defaultLocation={indiaLocation ? {
+          latitude: indiaLocation.latitude,
+          longitude: indiaLocation.longitude,
+          name: indiaLocation.name,
+          district: indiaLocation.address?.district ?? indiaLocation.address?.city,
+          state: indiaLocation.address?.state,
+        } : undefined}
+      />
+      <SosResponderDrawer
+        isOpen={isResponderDrawerOpen}
+        onClose={() => setIsResponderDrawerOpen(false)}
+      />
+      <ResqAiAssistant
+        isOpen={isAiAssistantOpen}
+        onClose={() => setIsAiAssistantOpen(false)}
+        context={indiaContextQuery.data}
+        selectedLocation={indiaLocation}
+      />
+      {isInstallGuideOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[#cde0e4] bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <img src="/resq-logo.png" alt="ResQ Logo" className="h-12 w-12 rounded-xl border border-[#dce8eb] object-contain p-1" />
+                <div>
+                  <h2 className="text-base font-bold text-[#15384f]">ResQ — Mobile App</h2>
+                  <p className="text-xs text-[#5d7782]">Offline-ready PWA + Android APK</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsInstallGuideOpen(false)}
+                className="rounded-lg p-1 text-[#68808a] hover:bg-[#f1f6f7]"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#334f5d]">
+              <p className="rounded-xl border border-[#dcebef] bg-[#f4fafb] p-3">
+                <strong>Android Chrome / Edge:</strong> Open this URL in Chrome on your phone, tap menu (⋮) → <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.
+              </p>
+              <p className="rounded-xl border border-[#dcebef] bg-[#f4fafb] p-3">
+                <strong>iPhone / iPad Safari:</strong> Tap <strong>Share</strong> → <strong>"Add to Home Screen"</strong>.
+              </p>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button type="button" size="sm" onClick={() => setIsInstallGuideOpen(false)} className="h-8 rounded-lg bg-[#173d59] text-xs font-semibold text-white">
+                Done
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  if (viewMode === "citizen" && divaMapData) {
+    const citizenNavItems: Array<{ id: CitizenTabId; icon: typeof ShieldCheck; hint: string }> = [
+      { id: "my-safety", icon: ShieldCheck, hint: "Local risks & next steps" },
+      { id: "safe-places", icon: MapPin, hint: "Shelters & directions" },
+      { id: "what-to-do", icon: BookOpenCheck, hint: "Safety guidance" },
+      { id: "prepare-family", icon: HeartHandshake, hint: "Home & family readiness" },
+      { id: "offline-pack", icon: DownloadCloud, hint: "Offline safety status" },
+    ];
+
+    return (
+      <div data-testid="citizen-shell" className="min-h-screen bg-[#f6f9fa] text-[#14374b]">
+        <header className="sticky top-0 z-40 border-b border-[#dde8ec] bg-white/95 pt-safe backdrop-blur-xl">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 lg:h-[68px] lg:flex-nowrap lg:px-6 lg:py-0">
+            <div className="order-1 flex shrink-0 items-center gap-2.5">
+              <img
+                src="/resq-logo.png"
+                alt="ResQ Logo"
+                className="h-9 w-9 rounded-xl object-contain bg-white p-0.5 shadow-sm ring-1 ring-[#163c58]/10 lg:h-10 lg:w-10"
+              />
+              <div>
+                <p className="text-sm font-extrabold leading-tight tracking-tight text-[#123347] lg:text-base">
+                  ResQ
+                </p>
+                <p className="text-[10px] font-medium text-[#5d7783]">
+                  {tr("Know the Risk. Find Safety. Stay Prepared.")}
+                </p>
+              </div>
+            </div>
+
+            <div ref={headerSearchRef} className="relative order-3 flex w-full basis-full items-center gap-2 lg:order-2 lg:mx-auto lg:max-w-[480px] lg:basis-auto">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7c929d]" />
+                <Input
+                  value={search}
+                  onChange={event => {
+                    setSearch(event.target.value);
+                    setIsHeaderSearchOpen(true);
+                    setHeaderSearchActiveIndex(-1);
+                  }}
+                  onFocus={() => {
+                    if (search.trim().length > 0) setIsHeaderSearchOpen(true);
+                  }}
+                  onKeyDown={event => {
+                    const indianItems = effectiveIndiaHeaderItems;
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      setIsHeaderSearchOpen(true);
+                      if (indianItems.length > 0) {
+                        setHeaderSearchActiveIndex(prev => (prev < indianItems.length - 1 ? prev + 1 : 0));
+                      }
+                    } else if (event.key === "ArrowUp") {
+                      event.preventDefault();
+                      if (indianItems.length > 0) {
+                        setHeaderSearchActiveIndex(prev => (prev > 0 ? prev - 1 : indianItems.length - 1));
+                      }
+                    } else if (event.key === "Enter") {
+                      event.preventDefault();
+                      if (indianItems.length > 0) {
+                        const loc = headerSearchActiveIndex >= 0 && headerSearchActiveIndex < indianItems.length
+                          ? indianItems[headerSearchActiveIndex]
+                          : indianItems[0];
+                        setIndiaLocation(loc);
+                        setLocationNotice(null);
+                        window.history.replaceState(null, "", buildIndiaLocationSearch(loc, citizenTab));
+                        setSearch("");
+                        setIsHeaderSearchOpen(false);
+                        setHeaderSearchActiveIndex(-1);
+                      }
+                    } else if (event.key === "Escape") {
+                      setIsHeaderSearchOpen(false);
+                      setHeaderSearchActiveIndex(-1);
+                    }
+                  }}
+                  placeholder={tr("Search your village, town, or district...")}
+                  className="h-9 rounded-2xl border-[#d4e3e7] bg-[#f4f8fa] pl-9 pr-8 text-sm lg:h-10 lg:rounded-xl"
+                  aria-label={tr("Search your village, town, or district...")}
+                />
+                {search.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setIsHeaderSearchOpen(false);
+                      setHeaderSearchActiveIndex(-1);
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7c929d] hover:text-black"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {isHeaderSearchOpen && (effectiveIndiaHeaderItems.length > 0 || (!standaloneMode && search.trim().length >= 2 && indiaHeaderSearch.isLoading)) && (
+                  <div className="absolute top-11 z-50 max-h-[380px] w-full overflow-y-auto rounded-xl border border-[#dce6e9] bg-white p-1.5 shadow-2xl">
+                    {!standaloneMode && indiaHeaderSearch.isLoading && (
+                      <p className="px-3 py-2 text-xs text-[#7a8994]">{tr("Searching Indian locations…")}</p>
+                    )}
+                    {effectiveIndiaHeaderItems.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setIndiaLocation(item);
+                          setLocationNotice(null);
+                          window.history.replaceState(null, "", buildIndiaLocationSearch(item, citizenTab));
+                          setSearch("");
+                          setIsHeaderSearchOpen(false);
+                          setHeaderSearchActiveIndex(-1);
+                        }}
+                        className={cn(
+                          "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors",
+                          idx === headerSearchActiveIndex ? "bg-[#e2f1f4]" : "hover:bg-[#eff7f8]"
+                        )}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold text-[#274a60]">{item.name}</span>
+                          <span className="block truncate text-[10px] text-[#7a8994]">{trCategory(item.category)} · {item.displayName}</span>
+                        </span>
+                        <MapPin className="ml-2 h-3.5 w-3.5 shrink-0 text-[#1f788d]" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => void checkUserLiveGpsAlerts(true)}
+                disabled={isLocatingGps}
+                className="h-9 w-9 shrink-0 rounded-2xl border-[#cde0e4] bg-[#eef8fa] text-[#15647a] lg:hidden"
+                aria-label={tr("Use My Location")}
+                title={tr("Use My Location")}
+              >
+                {isLocatingGps ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />}
+              </Button>
+            </div>
+
+            <div className="order-2 ml-auto flex items-center gap-1.5 lg:order-3 lg:gap-2">
+              <span
+                className={cn(
+                  "hidden items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold sm:inline-flex",
+                  isOnline ? "bg-[#e6f5ec] text-[#15803d]" : "bg-amber-100 text-amber-900"
+                )}
+              >
+                {!isOnline && <WifiOff className="h-3 w-3" />}
+                <span>{tr(citizenSummary.freshness.connectionLabel)}</span>
+              </span>
+
+              <LanguageSelector tone="light" />
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="switch-to-technical-view"
+                onClick={() => selectWorkspace("dashboard")}
+                className="hidden h-9 rounded-xl border-[#d4e2e6] bg-white px-2.5 text-xs font-semibold text-[#3f5e6e] hover:bg-[#f2f7f8] md:inline-flex"
+              >
+                {tr("Technical View")}
+              </Button>
+
+              <Button
+                data-testid="header-sos-btn"
+                size="sm"
+                onClick={() => setIsSosOpen(true)}
+                className="h-8 gap-1 rounded-xl bg-[#dc2626] px-3 text-xs font-black text-white shadow-sm hover:bg-[#b91c1c] lg:h-9"
+              >
+                {t.sosButton}
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <div className="flex min-h-[calc(100vh-68px)]">
+          <aside className="hidden w-[244px] shrink-0 flex-col border-r border-[#e0eaed] bg-white p-3 lg:flex">
+            <p className="px-3 pb-2 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#7c929d]">
+              {tr("Citizen Safety Companion")}
+            </p>
+            <nav aria-label={tr("Citizen navigation")} className="space-y-1">
+              {citizenNavItems.map(item => {
+                const Icon = item.icon;
+                const active = citizenTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`citizen-nav-${item.id}`}
+                    onClick={() => selectCitizenTab(item.id)}
+                    className={cn(
+                      "flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+                      active ? "bg-[#e7f4f7] text-[#11586d]" : "text-[#4c6775] hover:bg-[#f4f8fa]"
+                    )}
+                  >
+                    <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", active && "text-[#14728c]")} />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{tr(citizenTabLabel(item.id))}</span>
+                      <span className="block text-[10px] text-[#738c98]">{tr(item.hint)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-auto space-y-2 border-t border-[#e7eff1] pt-3">
+              <button
+                type="button"
+                onClick={() => selectWorkspace("dashboard")}
+                className="flex w-full items-center justify-between rounded-xl border border-[#dce8ec] bg-[#f8fbfc] px-3 py-2 text-left text-xs font-semibold text-[#385767] hover:bg-[#eef6f8]"
+              >
+                <span>{tr("Technical / Responder View")}</span>
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+              </button>
+              <p className="px-2 text-[10px] leading-relaxed text-[#7c929d]">
+                {tr(citizenSummary.safetyStatus.authorityDisclaimer)}
+              </p>
+            </div>
+          </aside>
+
+          <main className="min-w-0 flex-1 p-3 pb-24 sm:p-5 sm:pb-24 lg:p-6 lg:pb-8">
+            <div className="mx-auto max-w-5xl">
+              {locationNotice && (
+                <div role="status" className="mb-3 flex items-center gap-2 rounded-xl border border-[#ead6a3] bg-[#fff8e7] px-3 py-2 text-xs font-medium text-[#795c16]">
+                  <CircleAlert className="h-4 w-4 shrink-0" />
+                  {locationNotice}
+                </div>
+              )}
+
+              {citizenTab === "my-safety" && (
+                <CitizenSafetyHome
+                  summary={citizenSummary}
+                  mapData={divaMapData}
+                  selectedAreaId={selectedId}
+                  isLocatingGps={isLocatingGps || checkLiveCoordsAlert.isPending}
+                  onSelectArea={selectArea}
+                  onCheckLiveGps={() => void checkUserLiveGpsAlerts(true)}
+                  onNavigateTab={selectCitizenTab}
+                  onOpenSos={() => setIsSosOpen(true)}
+                />
+              )}
+
+              {citizenTab === "safe-places" && (
+                <CitizenSafePlaces
+                  summary={citizenSummary}
+                  mapData={divaMapData}
+                  selectedAreaId={selectedId}
+                  onSelectArea={selectArea}
+                />
+              )}
+
+              {citizenTab === "what-to-do" && (
+                <CitizenPlaybooks
+                  summary={citizenSummary}
+                  onNavigateTab={selectCitizenTab}
+                />
+              )}
+
+              {citizenTab === "prepare-family" && (
+                <CitizenFamilyPreparedness
+                  onNavigateTab={selectCitizenTab}
+                />
+              )}
+
+              {citizenTab === "offline-pack" && (
+                <CitizenSectionFoundation
+                  section={citizenTab}
+                  summary={citizenSummary}
+                  onNavigateTab={selectCitizenTab}
+                />
+              )}
+
+              <div className="mt-6 flex items-center justify-between border-t border-[#e0eaed] pt-3 text-[11px] text-[#6d8591] lg:hidden">
+                <span>{tr(citizenSummary.freshness.lastUpdatedLabel)}</span>
+                <button
+                  type="button"
+                  onClick={() => selectWorkspace("dashboard")}
+                  className="font-semibold text-[#155a70] underline"
+                >
+                  {tr("Technical View")}
+                </button>
+              </div>
+            </div>
+          </main>
+        </div>
+
+        {sharedModals}
+        <MobileBottomNav
+          mode="citizen"
+          activeCitizenTab={citizenTab}
+          onSelectCitizenTab={selectCitizenTab}
+        />
+      </div>
+    );
+  }
+
   if (workspace === "map" && divaMapData) return <MapCommandWorkspace data={divaMapData} selectedId={selectedId} area={area} analysis={analysis} indiaLocation={indiaLocation} indiaContext={mapLocationContext} locationNotice={locationNotice} layers={layers} opacity={opacity} baseStyle={baseStyle} isReportPending={generateSelectedLocationReport.isPending || generateReport.isPending} onSelectArea={selectArea} onSelectLocation={location => { setIndiaLocation(location); setLocationNotice(null); window.history.replaceState(null, "", buildIndiaLocationSearch(location, "map")); selectWorkspace("map"); }} onLayerChange={(id, enabled) => setLayers(current => ({ ...current, [id]: enabled }))} onOpacityChange={setOpacity} onBaseStyleChange={setBaseStyle} onOpenDashboard={() => selectWorkspace("dashboard")} onOpenRelocation={() => selectWorkspace("relocation")} onGenerateReport={() => indiaContextQuery.data ? generateSelectedLocationReport.mutate(indiaContextQuery.data) : generateReport.mutate({ id: area.id, narrative })} onSelectWorkspace={selectWorkspace} />;
   const riskDistribution = (["Critical", "High", "Moderate", "Low"] as RiskLevel[]).map(name => ({ name, value: effectiveDashboardData.totals[name], color: name === "Critical" ? "#bd3034" : name === "High" ? "#e66e2d" : name === "Moderate" ? "#d3a52d" : "#31825d" }));
   const trendData = effectiveDashboardData.ranked.slice(0, 7).reverse().map((item, index) => ({ name: `A${index + 1}`, risk: item.analysis.overallRisk, population: item.area.population / 100 }));
@@ -1040,6 +1445,17 @@ export default function Home() {
               <span className="hidden sm:inline">{tr("Offline")}</span>
             </span>
           )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="switch-to-citizen-view"
+            onClick={() => selectCitizenTab("my-safety")}
+            className="h-8 gap-1 rounded-xl border-[#bcd9df] bg-[#eef8fa] px-2.5 text-xs font-bold text-[#145d72] hover:bg-[#dff1f5] lg:h-9"
+          >
+            <span>{tr("Citizen View")}</span>
+          </Button>
 
           <Button
             type="button"
@@ -1627,77 +2043,7 @@ export default function Home() {
       </main>
     </div>
 
-    {/* ResQ Emergency SOS Modal */}
-    <SosModal
-      isOpen={isSosOpen}
-      onClose={() => setIsSosOpen(false)}
-      defaultLocation={indiaLocation ? {
-        latitude: indiaLocation.latitude,
-        longitude: indiaLocation.longitude,
-        name: indiaLocation.name,
-        district: indiaLocation.address?.district ?? indiaLocation.address?.city,
-        state: indiaLocation.address?.state,
-      } : undefined}
-    />
-
-    {/* Responder Emergency Dispatch Log Drawer */}
-    <SosResponderDrawer
-      isOpen={isResponderDrawerOpen}
-      onClose={() => setIsResponderDrawerOpen(false)}
-    />
-
-    {/* ResQ Grounded AI Assistant */}
-    <ResqAiAssistant
-      isOpen={isAiAssistantOpen}
-      onClose={() => setIsAiAssistantOpen(false)}
-      context={indiaContextQuery.data}
-      selectedLocation={indiaLocation}
-    />
-
-    {/* Akashvani Mobile App Download / Install Modal */}
-    {isInstallGuideOpen && (
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      >
-        <div className="w-full max-w-md rounded-2xl border border-[#cde0e4] bg-white p-5 shadow-2xl">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <img src="/resq-logo.png" alt="Akashvani Logo" className="h-12 w-12 rounded-xl border border-[#dce8eb] object-contain p-1" />
-              <div>
-                <h2 className="text-base font-bold text-[#15384f]">Akashvani — Mobile App</h2>
-                <p className="text-xs text-[#5d7782]">Offline-ready PWA + Android APK project</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsInstallGuideOpen(false)}
-              className="rounded-lg p-1 text-[#68808a] hover:bg-[#f1f6f7]"
-              aria-label="Close"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#334f5d]">
-            <p className="rounded-xl border border-[#dcebef] bg-[#f4fafb] p-3">
-              <strong>Android Chrome / Edge:</strong> Open this URL in Chrome on your phone, tap the menu (⋮) → <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>. The app installs as <strong>Akashvani</strong> with offline caching and live GPS notifications.
-            </p>
-            <p className="rounded-xl border border-[#dcebef] bg-[#f4fafb] p-3">
-              <strong>iPhone / iPad Safari:</strong> Tap the <strong>Share</strong> icon → <strong>"Add to Home Screen"</strong> to install <strong>Akashvani</strong> directly on your home screen.
-            </p>
-            <p className="rounded-xl border border-[#d6ece5] bg-[#f3fbf8] p-3">
-              <strong>Android APK Build:</strong> This repository also includes <code>capacitor.config.ts</code> and <code>.github/workflows/build-android-apk.yml</code> for building a downloadable <strong>Akashvani.apk</strong> automatically.
-            </p>
-          </div>
-          <div className="mt-4 flex justify-end">
-            <Button type="button" size="sm" onClick={() => setIsInstallGuideOpen(false)} className="h-8 rounded-lg bg-[#173d59] text-xs font-semibold text-white">
-              Done
-            </Button>
-          </div>
-        </div>
-      </div>
-    )}
+    {sharedModals}
     <MobileBottomNav
       activeWorkspace={workspace}
       notificationsCount={effectiveNotificationsFeed?.alerts.length ?? 0}
