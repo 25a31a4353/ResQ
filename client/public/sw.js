@@ -1,6 +1,5 @@
-// Akashvani Offline-First Service Worker (non-blocking, zero startup impact)
-const SHELL_CACHE = "akashvani-shell-v3";
-const API_CACHE = "akashvani-api-v2";
+// Akashvani / ResQ Offline-First Service Worker
+const SHELL_CACHE = "akashvani-shell-v4";
 const TILE_CACHE = "akashvani-tiles-v1";
 const MAX_CACHED_TILES = 350;
 
@@ -9,6 +8,7 @@ const PRECACHE_URLS = [
   "/manifest.json",
   "/resq-logo.png",
   "/assets/maplibre-gl-worker.mjs",
+  "/assets/maplibre-gl-shared.mjs",
 ];
 
 self.addEventListener("install", (event) => {
@@ -21,7 +21,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  const allowed = new Set([SHELL_CACHE, API_CACHE, TILE_CACHE]);
+  const allowed = new Set([SHELL_CACHE, TILE_CACHE]);
   event.waitUntil(
     caches
       .keys()
@@ -70,7 +70,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1. Page navigations: Network-first with cached shell fallback
+  // 1. Page navigations: Network-first with cached app shell fallback
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
@@ -86,24 +86,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. tRPC GET API calls: Network-first with cached offline response
-  if (url.pathname.startsWith("/api/trpc/")) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const ct = res.headers.get("content-type") || "";
-          if (res.ok && ct.includes("application/json")) {
-            const copy = res.clone();
-            caches.open(API_CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((cached) => cached || Response.error()))
-    );
+  // 2. Live API calls (/api/trpc/*, /api/*): NEVER masquerade stale responses as live online data.
+  // Offline safety data comes explicitly from versioned IndexedDB Offline Safety Packs.
+  if (url.pathname.startsWith("/api/")) {
     return;
   }
 
-  // 3. Map tiles: Cache-first for offline terrain/imagery continuity
+  // 3. Map tiles: Cache-first for explicitly cached bounded packs and previously viewed regions
   if (isTileUrl(url)) {
     event.respondWith(
       caches.open(TILE_CACHE).then((cache) =>

@@ -1096,6 +1096,150 @@ export const UI_PHRASES: Record<string, { hi: string; te: string }> = {
   "Last saved:": { hi: "अंतिम सहेजा गया:", te: "చివరిగా సేవ్ చేసినది:" },
   "Not saved yet": { hi: "अभी सहेजा नहीं गया", te: "ఇంకా సేవ్ చేయలేదు" },
   "Active categories:": { hi: "चयनित श्रेणियाँ:", te: "ఎంచుకున్న విభాగాలు:" },
+
+  // Citizen P1 Downloadable Offline Safety Packs & 4-State Freshness
+  "Current online data": { hi: "वर्तमान ऑनलाइन डेटा", te: "ప్రస్తుత ఆన్‌లైన్ డేటా" },
+  "Saved offline snapshot": { hi: "सहेजा गया ऑफ़लाइन स्नैपशॉट", te: "సేవ్ చేసిన ఆఫ్‌లైన్ స్నాప్‌షాట్" },
+  "Outdated snapshot": { hi: "पुराना स्नैपशॉट", te: "పాత స్నాప్‌షాట్" },
+  "Unavailable data": { hi: "डेटा अनुपलब्ध", te: "డేటా అందుబాటులో లేదు" },
+  "Downloadable Offline Safety Packs": { hi: "डाउनलोड करने योग्य ऑफ़लाइन सुरक्षा पैक", te: "డౌన్‌లోడ్ చేయగల ఆఫ్‌లైన్ భద్రతా ప్యాక్‌లు" },
+  "Save essential local hazard context, shelters, saved route geometry, emergency helplines, and all six safety playbooks on this device before signal drops.": {
+    hi: "नेटवर्क बंद होने से पहले अपने डिवाइस पर स्थानीय जोखिम विवरण, आश्रय, सहेजे गए मार्ग, हेल्पलाइन और सभी छह सुरक्षा गाइड सुरक्षित करें।",
+    te: "సిగ్నల్ పోకముందే స్థానిక ప్రమాద సమాచారం, ఆశ్రయాలు, సేవ్ చేసిన మార్గాలు, హెల్ప్‌లైన్లు మరియు ఆరు భద్రతా గైడ్‌లను మీ పరికరంలో సేవ్ చేయండి.",
+  },
+  "Currently viewing a Saved Offline Snapshot in My Safety and Find a Safe Place.": {
+    hi: "आप अभी ‘मेरी सुरक्षा’ और ‘सुरक्षित स्थान खोजें’ में सहेजा गया ऑफ़लाइन स्नैपशॉट देख रहे हैं।",
+    te: "మీరు ప్రస్తుతం ‘నా భద్రత’ మరియు ‘సురక్షిత స్థలం’లో సేవ్ చేసిన ఆఫ్‌లైన్ స్నాప్‌షాట్‌ను చూస్తున్నారు.",
+  },
+  "Return to Live Online View": { hi: "लाइव ऑनलाइन दृश्य पर लौटें", te: "లైవ్ ఆన్‌లైన్ వీక్షణకు తిరిగి వెళ్ళండి" },
+  "Browser IndexedDB storage is unavailable in this session (for example, strict private browsing). Offline Safety Packs cannot be persisted on this device.": {
+    hi: "इस सत्र में ब्राउज़र IndexedDB संग्रहण उपलब्ध नहीं है। ऑफ़लाइन सुरक्षा पैक सहेजे नहीं जा सकते।",
+    te: "ఈ బ్రౌజర్‌లో IndexedDB అందుబాటులో లేదు. ఆఫ్‌లైన్ భద్రతా ప్యాక్‌లు సేవ్ చేయబడవు.",
+  },
+  "Storage Usage": { hi: "संग्रहण उपयोग", te: "నిల్వ వినియోగం" },
+  "packs saved": { hi: "पैक सहेजे गए", te: "ప్యాక్‌లు సేవ్ అయ్యాయి" },
+  "Browser storage:": { hi: "ब्राउज़र संग्रहण:", te: "బ్రౌజర్ నిల్వ:" },
+  "Browser storage quota estimate unavailable here.": {
+    hi: "यहाँ ब्राउज़र संग्रहण सीमा अनुमान उपलब्ध नहीं है।",
+    te: "ఇక్కడ బ్రౌజర్ నిల్వ అంచనా అందుబాటులో లేదు.",
+  },
+  "Offline Limitations": { hi: "ऑफ़लाइन सीमाएँ", te: "ఆఫ్‌లైన్ పరిమితులు" },
+  "Offline packs do not receive newly issued IMD warnings, live weather, current road closures, or live shelter occupancy without connectivity.": {
+    hi: "बिना इंटरनेट के ऑफ़लाइन पैक में नई IMD चेतावनियाँ, ताज़ा मौसम, वर्तमान सड़क अवरोध या आश्रय में उपलब्ध जगह की ताज़ा स्थिति नहीं दिखती।",
+    te: "ఇంటర్నెట్ లేకుండా ఆఫ్‌లైన్ ప్యాక్‌లు కొత్త IMD హెచ్చరికలు, లైవ్ వాతావరణం, రోడ్డు మూసివేతలు లేదా ఆశ్రయాల ప్రస్తుత ఖాళీ స్థితిని పొందలేవు.",
+  },
+  "Select Area": { hi: "क्षेत्र चुनें", te: "ప్రాంతాన్ని ఎంచుకోండి" },
+  "Search a district or supported locality to inspect pack contents and download.": {
+    hi: "पैक सामग्री देखने और डाउनलोड करने के लिए कोई ज़िला या बस्ती खोजें।",
+    te: "ప్యాక్ వివరాలను పరిశీలించి డౌన్‌లోడ్ చేయడానికి జిల్లా లేదా ప్రాంతాన్ని వెతకండి.",
+  },
+  "Search village, district, or state for offline pack...": {
+    hi: "ऑफ़लाइन पैक के लिए गाँव, ज़िला या राज्य खोजें...",
+    te: "ఆఫ్‌లైన్ ప్యాక్ కోసం గ్రామం, జిల్లా లేదా రాష్ట్రాన్ని వెతకండి...",
+  },
+  "Available Pack Contents": { hi: "उपलब्ध पैक सामग्री", te: "అందుబాటులో ఉన్న ప్యాక్ వివరాలు" },
+  "bounded map tiles (z9–z11)": { hi: "सीमित मानचित्र टाइलें (z9–z11)", te: "పరిమిత మ్యాప్ టైల్స్ (z9–z11)" },
+  "Vector boundaries & data only": { hi: "केवल वेक्टर सीमाएँ व डेटा", te: "వెక్టర్ సరిహద్దులు & డేటా మాత్రమే" },
+  "Available": { hi: "उपलब्ध", te: "అందుబాటులో ఉంది" },
+  "Include bounded offline map tiles (Esri imagery & place labels, zoom 9–11)": {
+    hi: "सीमित ऑफ़लाइन मानचित्र टाइलें शामिल करें (Esri चित्र व स्थान नाम, ज़ूम 9–11)",
+    te: "పరిమిత ఆఫ్‌లైన్ మ్యాప్ టైల్స్‌ను చేర్చండి (Esri మ్యాప్ & పేర్లు, జూమ్ 9–11)",
+  },
+  "Respects OpenStreetMap usage policy by never bulk-scraping OSM tiles. Uncached zooms fall back cleanly to vector boundaries & shelters.": {
+    hi: "OpenStreetMap नीति के सम्मान में OSM टाइलें थोक में डाउनलोड नहीं की जातीं। बिना टाइल वाले ज़ूम पर वेक्टर सीमाएँ व आश्रय दिखते रहेंगे।",
+    te: "OpenStreetMap నియమాలను గౌరవిస్తూ OSM టైల్స్‌ను బల్క్‌గా డౌన్‌లోడ్ చేయము. టైల్స్ లేకపోతే వెక్టర్ సరిహద్దులు & ఆశ్రయాలు కనిపిస్తాయి.",
+  },
+  "Download Progress": { hi: "डाउनलोड प्रगति", te: "డౌన్‌లోడ్ పురోగతి" },
+  "Retry": { hi: "पुनः प्रयास करें", te: "మళ్లీ ప్రయత్నించండి" },
+  "Download Pack": { hi: "पैक डाउनलोड करें", te: "ప్యాక్ డౌన్‌లోడ్ చేయండి" },
+  "Update Pack": { hi: "पैक अपडेट करें", te: "ప్యాక్ అప్‌డేట్ చేయండి" },
+  "Cancel Download": { hi: "डाउनलोड रद्द करें", te: "డౌన్‌లోడ్ రద్దు చేయండి" },
+  "Downloaded Packs": { hi: "डाउनलोड किए गए पैक", te: "డౌన్‌లోడ్ చేసిన ప్యాక్‌లు" },
+  "Open a saved pack anytime to inspect hazard evidence, shelters, routes, and playbooks without signal.": {
+    hi: "बिना नेटवर्क के जोखिम साक्ष्य, आश्रय, मार्ग और गाइड देखने के लिए सहेजा गया पैक कभी भी खोलें।",
+    te: "సిగ్నల్ లేనప్పుడు ప్రమాద వివరాలు, ఆశ్రయాలు, మార్గాలు మరియు గైడ్‌లను చూడటానికి సేవ్ చేసిన ప్యాక్‌ను తెరవండి.",
+  },
+  "No Offline Safety Packs downloaded on this device yet. Select an area above to save your first pack.": {
+    hi: "इस डिवाइस पर अभी कोई ऑफ़लाइन सुरक्षा पैक डाउनलोड नहीं है। पहला पैक सहेजने के लिए ऊपर कोई क्षेत्र चुनें।",
+    te: "ఈ పరికరంలో ఇంకా ఆఫ్‌లైన్ భద్రతా ప్యాక్‌లు డౌన్‌లోడ్ చేయబడలేదు. పైన ప్రాంతాన్ని ఎంచుకోండి.",
+  },
+  "Open Offline Pack": { hi: "ऑफ़लाइन पैक खोलें", te: "ఆఫ్‌లైన్ ప్యాక్ తెరవండి" },
+  "Viewing Pack": { hi: "पैक खुला है", te: "ప్యాక్ తెరిచి ఉంది" },
+  "Delete Pack": { hi: "पैक हटाएँ", te: "ప్యాక్ తొలగించండి" },
+  "Delete this Offline Safety Pack and its cached map tiles from this device?": {
+    hi: "क्या इस डिवाइस से यह ऑफ़लाइन सुरक्षा पैक और इसकी कैश्ड मानचित्र टाइलें हटाएँ?",
+    te: "ఈ పరికరం నుండి ఈ ఆఫ్‌లైన్ ప్యాక్ మరియు దాని క్యాష్ చేసిన మ్యాప్ టైల్స్‌ను తొలగించాలా?",
+  },
+  "Last Updated": { hi: "अंतिम अद्यतन", te: "చివరి అప్‌డేట్" },
+  "map tiles cached": { hi: "मानचित्र टाइलें सहेजी गईं", te: "మ్యాప్ టైల్స్ సేవ్ అయ్యాయి" },
+  "Vector boundary & shelters saved (no raster tiles)": {
+    hi: "वेक्टर सीमा व आश्रय सहेजे गए (रास्टर टाइलें नहीं)",
+    te: "వెక్టర్ సరిహద్దు & ఆశ్రయాలు సేవ్ అయ్యాయి (రాస్టర్ టైల్స్ లేవు)",
+  },
+  "Hide pack datasets & provenance": { hi: "पैक डेटासेट व स्रोत छिपाएँ", te: "ప్యాక్ డేటాసెట్లు & మూలాలను దాచు" },
+  "Show pack datasets & provenance": { hi: "पैक डेटासेट व स्रोत देखें", te: "ప్యాక్ డేటాసెట్లు & మూలాలను చూపించు" },
+  "Observed:": { hi: "अवलोकन समय:", te: "పరిశీలన సమయం:" },
+  "Public Safety Packs & Family Privacy": { hi: "सार्वजनिक सुरक्षा पैक और पारिवारिक गोपनीयता", te: "ప్రజా భద్రతా ప్యాక్‌లు & కుటుంబ గోప్యత" },
+  "Offline Safety Packs store only public hazard, shelter, route, helpline, and playbook data. Your private Family Emergency Plan, personal notes, and household checklists stay separate in Prepare My Family.": {
+    hi: "ऑफ़लाइन सुरक्षा पैक में केवल सार्वजनिक जोखिम, आश्रय, मार्ग, हेल्पलाइन और गाइड सहेजे जाते हैं। आपकी निजी परिवार योजना, नोट्स और सूचियाँ ‘परिवार की तैयारी’ में अलग रहती हैं।",
+    te: "ఆఫ్‌లైన్ భద్రతా ప్యాక్‌లలో కేవలం ప్రజా ప్రమాద, ఆశ్రయ, మార్గ మరియు గైడ్ సమాచారం మాత్రమే ఉంటుంది. మీ వ్యక్తిగత కుటుంబ ప్రణాళిక మరియు జాబితాలు విడిగా ఉంటాయి.",
+  },
+  "Note: ResQ can run offline on this device only after the application shell and chosen Safety Pack have been loaded at least once while online.": {
+    hi: "नोट: ResQ इस डिवाइस पर ऑफ़लाइन तभी खुल सकता है जब ऐप और चुना गया सुरक्षा पैक कम से कम एक बार ऑनलाइन रहते हुए लोड किया गया हो।",
+    te: "గమనిక: ResQ ఆఫ్‌లైన్‌లో పనిచేయాలంటే యాప్ మరియు ఎంచుకున్న భద్రతా ప్యాక్ కనీసం ఒక్కసారి ఆన్‌లైన్‌లో లోడ్ అయి ఉండాలి.",
+  },
+  "Saved offline map snapshot": { hi: "सहेजा गया ऑफ़लाइन मानचित्र स्नैपशॉट", te: "సేవ్ చేసిన ఆఫ్‌లైన్ మ్యాప్ స్నాప్‌షాట్" },
+  "Offline vector boundaries & saved shelters (live satellite tiles unavailable offline).": {
+    hi: "ऑफ़लाइन वेक्टर सीमाएँ व सहेजे गए आश्रय (लाइव उपग्रह टाइलें ऑफ़लाइन अनुपलब्ध)।",
+    te: "ఆఫ్‌లైన్ వెక్టర్ సరిహద్దులు & సేవ్ చేసిన ఆశ్రయాలు (లైవ్ టైల్స్ ఆఫ్‌లైన్‌లో లేవు).",
+  },
+  "Local Hazard Assessment & Provenance": { hi: "स्थानीय जोखिम आकलन एवं स्रोत", te: "స్థానిక ప్రమాద అంచనా & మూలం" },
+  "Mapped Shelters & Emergency Facilities": { hi: "मानचित्रित आश्रय एवं आपातकालीन सुविधाएँ", te: "గుర్తించిన ఆశ్రయాలు & అత్యవసర వసతులు" },
+  "Saved Road Route Geometry": { hi: "सहेजा गया सड़क मार्ग", te: "సేవ్ చేసిన రహదారి మార్గం" },
+  "Saved Weather Context Snapshot": { hi: "सहेजा गया मौसम स्नैपशॉट", te: "సేవ్ చేసిన వాతావరణ స్నాప్‌షాట్" },
+  "Six Hazard Playbooks (EN / HI / TE) & Helplines": { hi: "छह आपदा सुरक्षा गाइड (EN / HI / TE) व हेल्पलाइन", te: "ఆరు విపత్తు గైడ్‌లు (EN / HI / TE) & హెల్ప్‌లైన్లు" },
+  "Bounded Offline Map Tiles": { hi: "सीमित ऑफ़लाइन मानचित्र टाइलें", te: "పరిమిత ఆఫ్‌లైన్ మ్యాప్ టైల్స్" },
+  "Download cancelled — any previous saved pack remains intact.": {
+    hi: "डाउनलोड रद्द किया गया — पहले से सहेजा गया पैक सुरक्षित है।",
+    te: "డౌన్‌లోడ్ రద్దు చేయబడింది — మునుపు సేవ్ చేసిన ప్యాక్ సురక్షితంగా ఉంది.",
+  },
+  "Internet connection is needed to download or update an Offline Safety Pack. Your existing saved packs remain usable offline.": {
+    hi: "ऑफ़लाइन सुरक्षा पैक डाउनलोड या अपडेट करने के लिए इंटरनेट आवश्यक है। पहले से सहेजे गए पैक ऑफ़लाइन उपलब्ध रहेंगे।",
+    te: "ఆఫ్‌లైన్ ప్యాక్ డౌన్‌లోడ్ లేదా అప్‌డేట్ చేయడానికి ఇంటర్నెట్ అవసరం. మునుపు సేవ్ చేసిన ప్యాక్‌లు ఆఫ్‌లైన్‌లో అందుబాటులో ఉంటాయి.",
+  },
+  "Saved shelter list only — current open status and occupancy cannot be confirmed offline. Call 1077 or 112 if signal returns.": {
+    hi: "केवल सहेजी गई आश्रय सूची — वर्तमान खुलने की स्थिति और क्षमता की पुष्टि ऑफ़लाइन नहीं हो सकती। नेटवर्क मिलने पर 1077 या 112 पर कॉल करें।",
+    te: "సేవ్ చేసిన ఆశ్రయ జాబితా మాత్రమే — ప్రస్తుత స్థితి మరియు సామర్థ్యం ఆఫ్‌లైన్‌లో నిర్ధారించబడవు. సిగ్నల్ వస్తే 1077 లేదా 112 కు కాల్ చేయండి.",
+  },
+  "Saved Open-Meteo forecast snapshot from download time — not current weather and not an official government warning.": {
+    hi: "डाउनलोड समय का सहेजा गया Open-Meteo पूर्वानुमान स्नैपशॉट — यह वर्तमान मौसम या आधिकारिक सरकारी चेतावनी नहीं है।",
+    te: "డౌన్‌లోడ్ సమయం నాటి Open-Meteo అంచనా మాత్రమే — ఇది ప్రస్తుత వాతావరణం లేదా అధికారిక ప్రభుత్వ హెచ్చరిక కాదు.",
+  },
+  "Downloading local hazard, shelter & route records...": {
+    hi: "स्थानीय जोखिम, आश्रय और मार्ग रिकॉर्ड डाउनलोड हो रहे हैं...",
+    te: "స్థానిక ప్రమాద, ఆశ్రయ మరియు మార్గ వివరాలు డౌన్‌లోడ్ అవుతున్నాయి...",
+  },
+  "Checking data provenance and storage quota...": {
+    hi: "डेटा स्रोत और संग्रहण क्षमता की जाँच हो रही है...",
+    te: "డేటా మూలం మరియు నిల్వ సామర్థ్యాన్ని తనిఖీ చేస్తోంది...",
+  },
+  "Caching bounded offline map tiles": {
+    hi: "सीमित ऑफ़लाइन मानचित्र टाइलें सहेजी जा रही हैं",
+    te: "పరిమిత ఆఫ్‌లైన్ మ్యాప్ టైల్స్ సేవ్ అవుతున్నాయి",
+  },
+  "Saving and verifying Offline Safety Pack in IndexedDB...": {
+    hi: "IndexedDB में ऑफ़लाइन सुरक्षा पैक सहेजा और सत्यापित किया जा रहा है...",
+    te: "IndexedDB లో ఆఫ్‌లైన్ భద్రతా ప్యాక్ సేవ్ చేసి తనిఖీ చేస్తోంది...",
+  },
+  "Offline Safety Pack verified and ready.": {
+    hi: "ऑफ़लाइन सुरक्षा पैक सत्यापित और तैयार है।",
+    te: "ఆఫ్‌లైన్ భద్రతా ప్యాక్ తనిఖీ చేయబడి సిద్ధంగా ఉంది.",
+  },
+  "Add note": { hi: "नोट जोड़ें", te: "నోట్ జోడించండి" },
+  "Edit note": { hi: "नोट बदलें", te: "నోట్ మార్చండి" },
+  "Note:": { hi: "नोट:", te: "నోట్:" },
+  "Live Map": { hi: "लाइव मानचित्र", te: "లైవ్ మ్యాప్" },
+  "Quick Emergency": { hi: "आपातकालीन सहायता", te: "అత్యవసర సహాయం" },
 };
 
 const HAZARD_LABELS: Record<string, { hi: string; te: string }> = {

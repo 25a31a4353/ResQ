@@ -195,7 +195,7 @@ export function CitizenPlaybooks({
         </div>
 
         {/* Playbook Hero Card */}
-        <section className="rounded-3xl border border-[#d6e6ea] bg-white p-4 shadow-sm sm:p-6">
+        <section className="resq-card rounded-3xl p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3.5">
               <span
@@ -247,7 +247,7 @@ export function CitizenPlaybooks({
           <div
             role="tablist"
             aria-label={tr("Playbook stages")}
-            className="mt-4 grid grid-cols-3 gap-2"
+            className="mt-5 grid grid-cols-3 gap-1.5 rounded-2xl bg-[#eef3f5] p-1.5"
           >
             {PLAYBOOK_STAGE_IDS.map((stageId) => {
               const meta = STAGE_META[stageId];
@@ -261,10 +261,10 @@ export function CitizenPlaybooks({
                   data-testid={`playbook-stage-${stageId}`}
                   onClick={() => setActiveStage(stageId)}
                   className={cn(
-                    "min-h-[54px] rounded-2xl border px-2.5 py-2 text-center transition-all sm:px-4",
+                    "min-h-[50px] rounded-xl px-2.5 py-2 text-center transition-all sm:px-4",
                     isSelected
                       ? meta.activeStyle
-                      : "border-[#d8e6ea] bg-[#f8fbfc] text-[#2a4a5b] hover:bg-[#eef6f8]"
+                      : "bg-transparent text-[#2a4a5b] hover:bg-white/75"
                   )}
                 >
                   <span className="block text-sm font-extrabold">{tr(meta.label)}</span>
@@ -285,7 +285,7 @@ export function CitizenPlaybooks({
         {/* Active Stage Summary & Action Cards */}
         <section
           data-testid={`playbook-stage-panel-${activeStage}`}
-          className="rounded-3xl border border-[#d6e6ea] bg-white p-4 shadow-sm sm:p-6"
+          className="resq-card rounded-3xl p-5 sm:p-6"
         >
           <div className="rounded-2xl border border-[#dcebef] bg-[#f2f9fb] p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-[#15647a]">
@@ -432,9 +432,9 @@ export function CitizenPlaybooks({
   }
 
   return (
-    <div data-testid="citizen-what-to-do-view" className="space-y-4">
+    <div data-testid="citizen-what-to-do-view" className="space-y-5">
       {/* Intro & Scope Distinction */}
-      <section className="rounded-3xl border border-[#d6e6ea] bg-white p-4 shadow-sm sm:p-6">
+      <section className="resq-card rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4f7] px-3 py-1 text-xs font-bold text-[#14657c]">
             <BookOpenCheck className="h-3.5 w-3.5" />

@@ -65,6 +65,7 @@ export function CitizenFamilyPreparedness({
   const [confirmResetScope, setConfirmResetScope] = useState<
     "all" | PreparednessModuleId | null
   >(null);
+  const [expandedNoteIds, setExpandedNoteIds] = useState<Record<string, boolean>>({});
 
   const progress = useMemo(() => computePreparednessProgress(state), [state]);
 
@@ -216,9 +217,9 @@ export function CitizenFamilyPreparedness({
   };
 
   return (
-    <div data-testid="citizen-prepare-family-view" className="manus-no-record space-y-4">
+    <div data-testid="citizen-prepare-family-view" className="manus-no-record space-y-5">
       {/* 1. OVERALL READINESS OVERVIEW + NEXT RECOMMENDATION */}
-      <section className="rounded-3xl border border-[#d6e6ea] bg-white p-4 shadow-sm sm:p-6">
+      <section className="resq-card rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4f7] px-3 py-1 text-xs font-bold text-[#14657c]">
             <HeartHandshake className="h-3.5 w-3.5" />
@@ -293,14 +294,14 @@ export function CitizenFamilyPreparedness({
         )}
 
         {/* Overall Progress Bar */}
-        <div className="mt-4 rounded-2xl border border-[#dce8ec] bg-[#f8fbfc] p-4">
+        <div className="mt-4 rounded-2xl border border-[#0f293a]/7 bg-[#f6f9fa] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-[#177087]">
+            <span className="text-xs font-bold uppercase tracking-wide text-[#0e6d82]">
               {tr("Overall preparedness progress")}
             </span>
             <span
               data-testid="prep-overall-percent"
-              className="text-sm font-extrabold text-[#123347]"
+              className="resq-num text-sm font-extrabold text-[#0f293a]"
             >
               {progress.overallPercent}% {tr("prepared")} ({progress.totalCompletedUnits} / {progress.totalUnits})
             </span>
@@ -310,10 +311,10 @@ export function CitizenFamilyPreparedness({
             aria-valuenow={progress.overallPercent}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="mt-2 h-3 w-full overflow-hidden rounded-full bg-[#e2edf0]"
+            className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#e2e9ec]"
           >
             <div
-              className="h-full rounded-full bg-[#15728c] transition-all duration-300"
+              className="h-full rounded-full bg-[#0f293a] transition-all duration-300"
               style={{ width: `${progress.overallPercent}%` }}
             />
           </div>
@@ -397,7 +398,7 @@ export function CitizenFamilyPreparedness({
       {activeModule === "go-bag" && (
         <section
           data-testid="prep-panel-go-bag"
-          className="rounded-3xl border border-[#d6e6ea] bg-white p-4 shadow-sm sm:p-6"
+          className="resq-card rounded-3xl p-5 sm:p-6"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -467,53 +468,71 @@ export function CitizenFamilyPreparedness({
                     {items.map((item) => {
                       const checked = state.goBagCheckedIds.includes(item.id);
                       const noteValue = state.goBagNotes[item.id] ?? "";
+                      const noteOpen = Boolean(expandedNoteIds[item.id]) || noteValue.length > 0;
                       return (
                         <div
                           key={item.id}
                           className={cn(
-                            "rounded-xl border p-3 transition-colors",
+                            "rounded-2xl border p-3.5 transition-colors",
                             checked
                               ? "border-[#9fd5b3] bg-[#f4fbf6]"
-                              : "border-[#e3edf0] bg-white"
+                              : "border-[#0f293a]/8 bg-white"
                           )}
                         >
-                          <label className="flex cursor-pointer items-start gap-3">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleGoBagItem(item.id)}
-                              data-testid={`prep-check-${item.id}`}
-                              className="mt-1 h-4 w-4 shrink-0 accent-[#15728c]"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <span
-                                className={cn(
-                                  "block text-sm font-bold text-[#14374b]",
-                                  checked && "text-[#14532d]"
-                                )}
-                              >
-                                {resolvePrepText(item.title, language)}
-                              </span>
-                              <span className="mt-0.5 block text-xs leading-relaxed text-[#4f6977]">
-                                {resolvePrepText(item.description, language)}
-                              </span>
-                              {item.quantityHint && (
-                                <span className="mt-1 inline-block rounded-md bg-[#eef6f8] px-2 py-0.5 text-[11px] font-medium text-[#155a70]">
-                                  {resolvePrepText(item.quantityHint, language)}
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleGoBagItem(item.id)}
+                                data-testid={`prep-check-${item.id}`}
+                                className="mt-1 h-4 w-4 shrink-0 accent-[#0f293a]"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <span
+                                  className={cn(
+                                    "block text-sm font-bold text-[#0f293a]",
+                                    checked && "text-[#14532d]"
+                                  )}
+                                >
+                                  {resolvePrepText(item.title, language)}
                                 </span>
-                              )}
-                            </div>
-                          </label>
+                                <span className="mt-0.5 block text-xs leading-relaxed text-[#4f6977]">
+                                  {resolvePrepText(item.description, language)}
+                                </span>
+                                {item.quantityHint && (
+                                  <span className="mt-1.5 inline-block rounded-full bg-[#eef5f7] px-2.5 py-0.5 text-[11px] font-medium text-[#0c5669]">
+                                    {resolvePrepText(item.quantityHint, language)}
+                                  </span>
+                                )}
+                              </div>
+                            </label>
 
-                          <div className="mt-2.5 pl-7">
-                            <Input
-                              value={noteValue}
-                              onChange={(e) => updateGoBagNote(item.id, e.target.value)}
-                              aria-label={tr("Optional note (quantity or shelf location)")}
-                              placeholder={tr("e.g., 12L water near main door")}
-                              className="h-8 rounded-lg border-[#dbe7ea] bg-[#f9fcfd] text-xs"
-                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedNoteIds((prev) => ({
+                                  ...prev,
+                                  [item.id]: !noteOpen,
+                                }))
+                              }
+                              className="ml-7 shrink-0 rounded-full border border-[#0f293a]/12 bg-[#f6f9fa] px-2.5 py-1 text-[11px] font-semibold text-[#315061] hover:bg-[#eaf1f4] sm:ml-0"
+                            >
+                              {noteValue.length > 0 ? tr("Edit note") : `+ ${tr("Add note")}`}
+                            </button>
                           </div>
+
+                          {noteOpen && (
+                            <div className="mt-2.5 pl-7">
+                              <Input
+                                value={noteValue}
+                                onChange={(e) => updateGoBagNote(item.id, e.target.value)}
+                                aria-label={tr("Optional note (quantity or shelf location)")}
+                                placeholder={tr("e.g., 12L water near main door")}
+                                className="h-8 rounded-xl border-[#0f293a]/12 bg-[#f9fcfd] text-xs"
+                              />
+                            </div>
+                          )}
                         </div>
                       );
                     })}

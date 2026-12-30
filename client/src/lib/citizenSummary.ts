@@ -7,6 +7,19 @@ export type CitizenRiskTone = "alert" | "caution" | "calm" | "neutral";
 
 export type CitizenScopeType = "LOCALITY" | "DISTRICT" | "STATE" | "UNSPECIFIED";
 
+export type CitizenDataFreshnessStatus =
+  | "CURRENT_ONLINE_DATA"
+  | "SAVED_OFFLINE_SNAPSHOT"
+  | "OUTDATED_SNAPSHOT"
+  | "UNAVAILABLE_DATA";
+
+export interface CitizenOfflinePackContextMeta {
+  packId: string;
+  downloadedAt: string;
+  cachedTileCount: number;
+  isViewingSavedPack: boolean;
+}
+
 export interface CitizenHazardCard {
   id: string;
   hazardType: string;
@@ -93,6 +106,12 @@ export interface CitizenSafetySummary {
   };
   freshness: {
     isOnline: boolean;
+    dataStatus: CitizenDataFreshnessStatus;
+    dataStatusLabel: string;
+    weatherStatus: CitizenDataFreshnessStatus;
+    isViewingSavedPack: boolean;
+    packDownloadedAt: string | null;
+    cachedTileCount: number;
     lastUpdatedAt: string | null;
     lastUpdatedLabel: string;
     connectionLabel: string;
@@ -340,9 +359,18 @@ function buildNextSteps(
  */
 export function buildCitizenSummary(
   context?: IndiaLocationContext | null,
-  options?: { isOnline?: boolean; lastUpdatedAt?: string | null }
+  options?: {
+    isOnline?: boolean;
+    lastUpdatedAt?: string | null;
+    offlinePackMeta?: CitizenOfflinePackContextMeta | null;
+    nowMs?: number;
+  }
 ): CitizenSafetySummary {
-  const isOnline = options?.isOnline ?? (typeof navigator !== "undefined" ? navigator.onLine : true);
+  const isOnline =
+    options?.isOnline ??
+    (typeof navigator !== "undefined" && typeof navigator.onLine === "boolean"
+      ? navigator.onLine
+      : true);
   const canonical = resolveCanonicalDecisionState(context);
   const decision = context?.decision;
   const loc = context?.location;
@@ -516,10 +544,54 @@ export function buildCitizenSummary(
   }
 
   const rawTs =
+    options?.offlinePackMeta?.downloadedAt ??
     options?.lastUpdatedAt ??
     env?.observedAt ??
     decision?.decisionTimestamp ??
     null;
+
+  const isViewingSavedPack = Boolean(options?.offlinePackMeta?.isViewingSavedPack);
+  const nowMs = options?.nowMs ?? Date.now();
+  const packDownloadedAt = options?.offlinePackMeta?.downloadedAt ?? null;
+  const cachedTileCount = options?.offlinePackMeta?.cachedTileCount ?? 0;
+
+  let dataStatus: CitizenDataFreshnessStatus = "CURRENT_ONLINE_DATA";
+  if (!context || tier === "UNKNOWN") {
+    dataStatus = !isOnline || isViewingSavedPack ? "UNAVAILABLE_DATA" : "UNAVAILABLE_DATA";
+  } else if (isViewingSavedPack || !isOnline) {
+    const refMs = Date.parse(packDownloadedAt ?? rawTs ?? "");
+    const threshold = 7 * 24 * 60 * 60 * 1000;
+    dataStatus =
+      Number.isFinite(refMs) && nowMs - refMs > threshold
+        ? "OUTDATED_SNAPSHOT"
+        : "SAVED_OFFLINE_SNAPSHOT";
+  }
+
+  let weatherStatus: CitizenDataFreshnessStatus = "CURRENT_ONLINE_DATA";
+  if (!weatherAvailable) {
+    weatherStatus = "UNAVAILABLE_DATA";
+  } else if (isViewingSavedPack || !isOnline) {
+    const wRefMs = Date.parse(env?.observedAt ?? packDownloadedAt ?? rawTs ?? "");
+    weatherStatus =
+      !Number.isFinite(wRefMs) || nowMs - wRefMs > 6 * 60 * 60 * 1000
+        ? "OUTDATED_SNAPSHOT"
+        : "SAVED_OFFLINE_SNAPSHOT";
+  }
+
+  const dataStatusLabel =
+    dataStatus === "CURRENT_ONLINE_DATA"
+      ? "Current online data"
+      : dataStatus === "SAVED_OFFLINE_SNAPSHOT"
+      ? "Saved offline snapshot"
+      : dataStatus === "OUTDATED_SNAPSHOT"
+      ? "Outdated snapshot"
+      : "Unavailable data";
+
+  if ((isViewingSavedPack || !isOnline) && canonical.routingStatus === "ROAD_ROUTE_VERIFIED" && canonical.routeDistanceKm != null) {
+    routeDetail = `${canonical.routeDistanceKm} km saved road route geometry only${
+      canonical.routeDurationMinutes ? ` (~${canonical.routeDurationMinutes} min typical drive)` : ""
+    }. Saved routes do not reflect live road closures, flooding, or active blockages.`;
+  }
 
   return {
     location: {
@@ -546,11 +618,17 @@ export function buildCitizenSummary(
       temperatureC: env?.temperatureC ?? null,
       precipitationMm: env?.precipitationMm ?? null,
       description: env?.weatherDescription ?? null,
-      summaryText: weatherAvailable
-        ? weatherSummaryParts.join(" · ")
-        : "Live weather data unavailable right now",
+      summaryText: !weatherAvailable
+        ? "Live weather data unavailable right now"
+        : weatherStatus === "OUTDATED_SNAPSHOT"
+        ? `Saved weather snapshot (${weatherSummaryParts.join(" · ")}) — outdated`
+        : isViewingSavedPack || !isOnline
+        ? `Saved weather snapshot (${weatherSummaryParts.join(" · ")})`
+        : weatherSummaryParts.join(" · "),
       modelledDisclaimer:
-        "Weather comes from the Open-Meteo forecast model — not an official government warning.",
+        isViewingSavedPack || !isOnline
+          ? "Saved Open-Meteo forecast snapshot from download time — not current weather and not an official government warning."
+          : "Weather comes from the Open-Meteo forecast model — not an official government warning.",
       officialWarningHeadline: hasRealImdWarning ? imd!.headline : null,
     },
     shelters: {
@@ -563,7 +641,9 @@ export function buildCitizenSummary(
         ? `${canonical.availableCapacity?.toLocaleString("en-IN")} spaces reported`
         : "Capacity has not been verified",
       contactDisclosure:
-        "Direct shelter phone numbers are not listed in open map sources. Call 1077 or 112 before leaving.",
+        isViewingSavedPack || !isOnline
+          ? "Saved shelter list only — current open status and occupancy cannot be confirmed offline. Call 1077 or 112 if signal returns."
+          : "Direct shelter phone numbers are not listed in open map sources. Call 1077 or 112 before leaving.",
       hospitalsNote:
         canonical.hospitalsExcludedFromShelters > 0
           ? `${canonical.hospitalsExcludedFromShelters} nearby hospital(s) are listed separately for medical emergencies only, not overnight mass shelter.`
@@ -573,6 +653,12 @@ export function buildCitizenSummary(
     },
     freshness: {
       isOnline,
+      dataStatus,
+      dataStatusLabel,
+      weatherStatus,
+      isViewingSavedPack,
+      packDownloadedAt,
+      cachedTileCount,
       lastUpdatedAt: rawTs,
       lastUpdatedLabel: rawTs ? `Updated ${rawTs.slice(0, 16).replace("T", " ")}` : "Update time unavailable",
       connectionLabel: isOnline ? "Online · Synced" : "Offline · Saved on device",

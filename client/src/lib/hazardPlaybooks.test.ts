@@ -77,6 +77,12 @@ function makeMockSummary(): CitizenSafetySummary {
     },
     freshness: {
       isOnline: false,
+      dataStatus: "SAVED_OFFLINE_SNAPSHOT",
+      dataStatusLabel: "Saved offline snapshot",
+      weatherStatus: "SAVED_OFFLINE_SNAPSHOT",
+      isViewingSavedPack: true,
+      packDownloadedAt: null,
+      cachedTileCount: 0,
       lastUpdatedAt: null,
       lastUpdatedLabel: "Saved snapshot",
       connectionLabel: "Offline · Saved on device",

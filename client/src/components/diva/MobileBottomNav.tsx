@@ -44,7 +44,7 @@ export function MobileBottomNav({
       <nav
         aria-label={tr("Citizen navigation")}
         data-testid="citizen-mobile-bottom-nav"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#d8e6ea] bg-white/95 px-1 pt-1.5 pb-safe text-[#526b79] shadow-[0_-8px_24px_rgba(20,52,70,0.08)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#0f293a]/10 bg-white/92 px-1.5 pt-1.5 pb-safe text-[#526b79] shadow-[0_-10px_28px_rgba(15,41,58,0.08)] backdrop-blur-xl lg:hidden"
       >
         {citizenTabs.map((tab) => {
           const Icon = tab.icon;
@@ -56,17 +56,17 @@ export function MobileBottomNav({
               data-testid={`citizen-mobile-tab-${tab.id}`}
               onClick={() => onSelectCitizenTab(tab.id)}
               className={cn(
-                "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
-                active ? "text-[#0f5e75]" : "text-[#5f7885] hover:text-[#15384f]"
+                "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition-colors",
+                active ? "text-[#0f293a]" : "text-[#607886] hover:text-[#0f293a]"
               )}
             >
               <span
                 className={cn(
-                  "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
-                  active && "bg-[#dff2f6]"
+                  "flex h-7 w-12 items-center justify-center rounded-full transition-all",
+                  active ? "bg-[#0f293a] text-white shadow-sm" : "bg-transparent"
                 )}
               >
-                <Icon className="h-[18px] w-[18px]" />
+                <Icon className="h-[17px] w-[17px]" />
               </span>
               <span className="max-w-full truncate px-1">{tr(citizenTabShortLabel(tab.id))}</span>
             </button>

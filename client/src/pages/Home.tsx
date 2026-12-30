@@ -58,7 +58,12 @@ import { CitizenSafetyHome } from "@/components/diva/citizen/CitizenSafetyHome";
 import { CitizenSafePlaces } from "@/components/diva/citizen/CitizenSafePlaces";
 import { CitizenPlaybooks } from "@/components/diva/citizen/CitizenPlaybooks";
 import { CitizenFamilyPreparedness } from "@/components/diva/citizen/CitizenFamilyPreparedness";
-import { CitizenSectionFoundation } from "@/components/diva/citizen/CitizenSectionFoundation";
+import { CitizenOfflinePacks } from "@/components/diva/citizen/CitizenOfflinePacks";
+import {
+  listOfflineSafetyPacks,
+  makeOfflinePackId,
+  type OfflineSafetyPackRecord,
+} from "@/lib/offlineSafetyPacks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -186,6 +191,8 @@ export default function Home() {
   const [standaloneEnvironment, setStandaloneEnvironment] = useState<EnvironmentalContext | undefined>(undefined);
   const [isRefreshingStandaloneFeed, setIsRefreshingStandaloneFeed] = useState(false);
   const [isGeneratingStandaloneAlert, setIsGeneratingStandaloneAlert] = useState(false);
+  const [savedPacksList, setSavedPacksList] = useState<OfflineSafetyPackRecord[]>([]);
+  const [explicitSavedPack, setExplicitSavedPack] = useState<OfflineSafetyPackRecord | null>(null);
   const standaloneMode = !isOnline || isStandaloneMobileOrOffline();
   const standaloneDashboard = useMemo(() => getStandaloneDashboardData(), []);
   const standaloneMap = useMemo(() => getStandaloneMapData(), []);
@@ -312,6 +319,39 @@ export default function Home() {
       saveOfflineLocationContext(indiaContextRequest.data);
     }
   }, [indiaContextRequest.data]);
+
+  useEffect(() => {
+    let cancelled = false;
+    listOfflineSafetyPacks()
+      .then((list) => {
+        if (!cancelled) setSavedPacksList(list);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [citizenTab, indiaLocation.id, isOnline]);
+
+  const activeSavedPack = useMemo(() => {
+    if (
+      explicitSavedPack &&
+      (explicitSavedPack.location.id === indiaLocation.id ||
+        explicitSavedPack.location.name.toLowerCase() === indiaLocation.name.toLowerCase())
+    ) {
+      return explicitSavedPack;
+    }
+    if (!isOnline || standaloneMode) {
+      const targetPackId = makeOfflinePackId(indiaLocation.id);
+      return (
+        savedPacksList.find(
+          (p) =>
+            p.packId === targetPackId ||
+            p.location.name.toLowerCase() === indiaLocation.name.toLowerCase()
+        ) ?? null
+      );
+    }
+    return null;
+  }, [explicitSavedPack, indiaLocation.id, indiaLocation.name, isOnline, savedPacksList, standaloneMode]);
 
   // Listen to online/offline & mobile PWA install prompt + flush offline SOS queue on reconnect
   useEffect(() => {
@@ -441,8 +481,14 @@ export default function Home() {
         (ctx.location.id === indiaLocation.id ||
           ctx.location.name.toLowerCase() === indiaLocation.name.toLowerCase())
       );
-    if (matchesTarget(indiaContextRequest.data)) {
+    if (explicitSavedPack && matchesTarget(explicitSavedPack.locationContext)) {
+      return explicitSavedPack.locationContext;
+    }
+    if (!standaloneMode && matchesTarget(indiaContextRequest.data)) {
       return indiaContextRequest.data;
+    }
+    if (activeSavedPack && matchesTarget(activeSavedPack.locationContext)) {
+      return activeSavedPack.locationContext;
     }
     if ((standaloneMode || indiaContextRequest.isError) && matchesTarget(standaloneIndiaCtx)) {
       return standaloneIndiaCtx;
@@ -451,7 +497,7 @@ export default function Home() {
       return standaloneIndiaCtx;
     }
     return undefined;
-  }, [indiaContextRequest.data, indiaContextRequest.isError, indiaContextRequest.isFetching, indiaLocation, standaloneIndiaCtx, standaloneMode]);
+  }, [activeSavedPack, explicitSavedPack, indiaContextRequest.data, indiaContextRequest.isError, indiaContextRequest.isFetching, indiaLocation, standaloneIndiaCtx, standaloneMode]);
   const indiaContextQuery = { ...indiaContextRequest, data: mapLocationContext };
   const effectiveNotificationsFeed = notificationsQuery.data ?? standaloneFeed;
 
@@ -832,11 +878,20 @@ export default function Home() {
       buildCitizenSummary(mapLocationContext, {
         isOnline,
         lastUpdatedAt:
+          activeSavedPack?.metadata.downloadedAt ??
           mapLocationContext?.environment?.observedAt ??
           mapLocationContext?.decision?.decisionTimestamp ??
           null,
+        offlinePackMeta: activeSavedPack
+          ? {
+              packId: activeSavedPack.packId,
+              downloadedAt: activeSavedPack.metadata.downloadedAt,
+              cachedTileCount: activeSavedPack.tileSnapshot.cachedTileCount,
+              isViewingSavedPack: Boolean(explicitSavedPack || !isOnline || standaloneMode),
+            }
+          : null,
       }),
-    [isOnline, mapLocationContext]
+    [activeSavedPack, explicitSavedPack, isOnline, mapLocationContext, standaloneMode]
   );
 
   const syncAlertToDashboard = useCallback(
@@ -996,20 +1051,20 @@ export default function Home() {
     ];
 
     return (
-      <div data-testid="citizen-shell" className="min-h-screen bg-[#f6f9fa] text-[#14374b]">
-        <header className="sticky top-0 z-40 border-b border-[#dde8ec] bg-white/95 pt-safe backdrop-blur-xl">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 lg:h-[68px] lg:flex-nowrap lg:px-6 lg:py-0">
+      <div data-testid="citizen-shell" className="min-h-screen bg-[#f3f5f6] text-[#0f293a]">
+        <header className="sticky top-0 z-40 border-b border-[#0f293a]/8 bg-white/92 pt-safe backdrop-blur-xl">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 lg:h-[66px] lg:flex-nowrap lg:px-6 lg:py-0">
             <div className="order-1 flex shrink-0 items-center gap-2.5">
               <img
                 src="/resq-logo.png"
                 alt="ResQ Logo"
-                className="h-9 w-9 rounded-xl object-contain bg-white p-0.5 shadow-sm ring-1 ring-[#163c58]/10 lg:h-10 lg:w-10"
+                className="h-9 w-9 rounded-xl object-contain bg-white p-0.5 shadow-xs ring-1 ring-[#0f293a]/10 lg:h-10 lg:w-10"
               />
               <div>
-                <p className="text-sm font-extrabold leading-tight tracking-tight text-[#123347] lg:text-base">
+                <p className="resq-display text-sm font-extrabold leading-tight text-[#0f293a] lg:text-base">
                   ResQ
                 </p>
-                <p className="text-[10px] font-medium text-[#5d7783]">
+                <p className="text-[10px] font-medium text-[#587280]">
                   {tr("Know the Risk. Find Safety. Stay Prepared.")}
                 </p>
               </div>
@@ -1060,7 +1115,7 @@ export default function Home() {
                     }
                   }}
                   placeholder={tr("Search your village, town, or district...")}
-                  className="h-9 rounded-2xl border-[#d4e3e7] bg-[#f4f8fa] pl-9 pr-8 text-sm lg:h-10 lg:rounded-xl"
+                  className="h-9 rounded-full border-[#0f293a]/12 bg-[#f3f6f7] pl-9 pr-8 text-sm focus-visible:bg-white lg:h-10"
                   aria-label={tr("Search your village, town, or district...")}
                 />
                 {search.length > 0 && (
@@ -1142,7 +1197,7 @@ export default function Home() {
                 size="sm"
                 data-testid="switch-to-technical-view"
                 onClick={() => selectWorkspace("dashboard")}
-                className="hidden h-9 rounded-xl border-[#d4e2e6] bg-white px-2.5 text-xs font-semibold text-[#3f5e6e] hover:bg-[#f2f7f8] md:inline-flex"
+                className="hidden h-9 rounded-full border-[#0f293a]/15 bg-white px-3 text-xs font-semibold text-[#315061] hover:bg-[#f2f6f8] md:inline-flex"
               >
                 {tr("Technical View")}
               </Button>
@@ -1151,7 +1206,7 @@ export default function Home() {
                 data-testid="header-sos-btn"
                 size="sm"
                 onClick={() => setIsSosOpen(true)}
-                className="h-8 gap-1 rounded-xl bg-[#dc2626] px-3 text-xs font-black text-white shadow-sm hover:bg-[#b91c1c] lg:h-9"
+                className="h-8 gap-1 rounded-full bg-[#dc2626] px-3.5 text-xs font-black text-white shadow-xs hover:bg-[#b91c1c] lg:h-9"
               >
                 {t.sosButton}
               </Button>
@@ -1159,12 +1214,12 @@ export default function Home() {
           </div>
         </header>
 
-        <div className="flex min-h-[calc(100vh-68px)]">
-          <aside className="hidden w-[244px] shrink-0 flex-col border-r border-[#e0eaed] bg-white p-3 lg:flex">
-            <p className="px-3 pb-2 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#7c929d]">
+        <div className="flex min-h-[calc(100vh-66px)]">
+          <aside className="hidden w-[236px] shrink-0 flex-col border-r border-[#0f293a]/8 bg-white/85 p-3 backdrop-blur lg:flex">
+            <p className="px-3 pb-2 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6d8593]">
               {tr("Citizen Safety Companion")}
             </p>
-            <nav aria-label={tr("Citizen navigation")} className="space-y-1">
+            <nav aria-label={tr("Citizen navigation")} className="space-y-1.5">
               {citizenNavItems.map(item => {
                 const Icon = item.icon;
                 const active = citizenTab === item.id;
@@ -1175,37 +1230,41 @@ export default function Home() {
                     data-testid={`citizen-nav-${item.id}`}
                     onClick={() => selectCitizenTab(item.id)}
                     className={cn(
-                      "flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
-                      active ? "bg-[#e7f4f7] text-[#11586d]" : "text-[#4c6775] hover:bg-[#f4f8fa]"
+                      "flex w-full items-start gap-3 rounded-2xl px-3 py-2.5 text-left transition-all",
+                      active
+                        ? "bg-[#0f293a] text-white shadow-xs"
+                        : "text-[#3a5565] hover:bg-[#eef3f5]"
                     )}
                   >
-                    <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", active && "text-[#14728c]")} />
+                    <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", active ? "text-[#7dd3e8]" : "text-[#587484]")} />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{tr(citizenTabLabel(item.id))}</span>
-                      <span className="block text-[10px] text-[#738c98]">{tr(item.hint)}</span>
+                      <span className={cn("block text-[10px]", active ? "text-white/75" : "text-[#6b8492]")}>
+                        {tr(item.hint)}
+                      </span>
                     </span>
                   </button>
                 );
               })}
             </nav>
 
-            <div className="mt-auto space-y-2 border-t border-[#e7eff1] pt-3">
+            <div className="mt-auto space-y-2.5 border-t border-[#0f293a]/8 pt-3">
               <button
                 type="button"
                 onClick={() => selectWorkspace("dashboard")}
-                className="flex w-full items-center justify-between rounded-xl border border-[#dce8ec] bg-[#f8fbfc] px-3 py-2 text-left text-xs font-semibold text-[#385767] hover:bg-[#eef6f8]"
+                className="flex w-full items-center justify-between rounded-2xl border border-[#0f293a]/10 bg-[#f6f9fa] px-3 py-2 text-left text-xs font-semibold text-[#2b4a5b] hover:bg-[#eaf1f4]"
               >
                 <span>{tr("Technical / Responder View")}</span>
                 <SlidersHorizontal className="h-3.5 w-3.5" />
               </button>
-              <p className="px-2 text-[10px] leading-relaxed text-[#7c929d]">
+              <p className="px-2 text-[10px] leading-relaxed text-[#6b8492]">
                 {tr(citizenSummary.safetyStatus.authorityDisclaimer)}
               </p>
             </div>
           </aside>
 
-          <main className="min-w-0 flex-1 p-3 pb-24 sm:p-5 sm:pb-24 lg:p-6 lg:pb-8">
-            <div className="mx-auto max-w-5xl">
+          <main className="min-w-0 flex-1 p-3.5 pb-24 sm:p-5 sm:pb-24 lg:p-7 lg:pb-10">
+            <div className="mx-auto max-w-6xl">
               {locationNotice && (
                 <div role="status" className="mb-3 flex items-center gap-2 rounded-xl border border-[#ead6a3] bg-[#fff8e7] px-3 py-2 text-xs font-medium text-[#795c16]">
                   <CircleAlert className="h-4 w-4 shrink-0" />
@@ -1223,6 +1282,7 @@ export default function Home() {
                   onCheckLiveGps={() => void checkUserLiveGpsAlerts(true)}
                   onNavigateTab={selectCitizenTab}
                   onOpenSos={() => setIsSosOpen(true)}
+                  onExitSavedPack={() => setExplicitSavedPack(null)}
                 />
               )}
 
@@ -1249,9 +1309,23 @@ export default function Home() {
               )}
 
               {citizenTab === "offline-pack" && (
-                <CitizenSectionFoundation
-                  section={citizenTab}
-                  summary={citizenSummary}
+                <CitizenOfflinePacks
+                  currentLocation={indiaLocation}
+                  currentLiveContext={indiaContextRequest.data ?? mapLocationContext ?? null}
+                  isOnline={isOnline}
+                  activeSavedPackId={activeSavedPack?.packId ?? null}
+                  onOpenSavedPack={(pack) => {
+                    setExplicitSavedPack(pack);
+                    setIndiaLocation(pack.location);
+                    setLocationNotice(null);
+                    window.history.replaceState(
+                      null,
+                      "",
+                      buildIndiaLocationSearch(pack.location, "my-safety")
+                    );
+                    setCitizenTab("my-safety");
+                  }}
+                  onExitSavedPack={() => setExplicitSavedPack(null)}
                   onNavigateTab={selectCitizenTab}
                 />
               )}
